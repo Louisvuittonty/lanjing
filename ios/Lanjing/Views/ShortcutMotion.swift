@@ -36,6 +36,11 @@ final class ShortcutMotion {
         // Place it above the navigation content, NOT above UITabBarController.
         host.insertSubview(card, aboveSubview: nav.view)
         self.card = card
+        // Reveal the system bar beneath the same tap, before SwiftUI's next
+        // layout pass. The landing still controls the native search morph.
+        if #available(iOS 26.0, *), let tabs = nav.tabBarController, tabs.isTabBarHidden {
+            tabs.setTabBarHidden(false, animated: false)
+        }
         return true
     }
 
@@ -44,7 +49,7 @@ final class ShortcutMotion {
         let direction: CGFloat = card.effectiveUserInterfaceLayoutDirection == .rightToLeft ? -1 : 1
         let distance = direction * (card.bounds.width + 4)
         let motion = UIViewPropertyAnimator(duration: 0.405,
-            controlPoint1: CGPoint(x: 0.23, y: 0.84), controlPoint2: CGPoint(x: 0.24, y: 1)) {
+            controlPoint1: CGPoint(x: 0.28, y: 0.42), controlPoint2: CGPoint(x: 0.25, y: 1)) {
             card.transform = CGAffineTransform(translationX: distance, y: 0)
             card.layer.cornerRadius = min(55, card.bounds.width * 0.13)
         }

@@ -369,7 +369,7 @@ struct WallpaperDetailView: View {
         // The four edges share one continuous, reversible motion. No removal
         // transition on their parent: it would cut off the moving buttons.
         let motion: Animation = reduceMotion ? .easeInOut(duration: 0.12)
-            : .timingCurve(0.28, 0.04, 0.25, 1.0, duration: 0.255)
+            : .timingCurve(0.30, 0.18, 0.43, 1.0, duration: 0.28)
         withAnimation(motion, completionCriteria: .removed) {
             imageOnly.toggle()
         } completion: {
