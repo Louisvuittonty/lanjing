@@ -246,6 +246,13 @@ private struct RootView: View {
         Binding(get: { searchNavigation.path }, set: { path in
             // Keep the result/feed alive until the actual UIKit completion. The
             // dock can preview the landing independently of this path mutation.
+            // A native tab reselect can write the empty path before the
+            // transition coordinator is installed. Stage only the provider:
+            // the retained feed is released solely by the completion below.
+            if #available(iOS 26.0, *), path.isEmpty, let id = searchResult?.id,
+               searchNavigation.path == [.results(id)], searchNavigation.shortcutReturnID == nil {
+                previewNativeSearchDock(true, for: id)
+            }
             searchNavigation.acceptPath(path)
         })
     }

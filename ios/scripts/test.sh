@@ -26,6 +26,7 @@ if [[ ${1:-regular} == motion ]]; then
   xcrun simctl io "$id" recordVideo --codec=h264 --force build/interaction.mp4 >build/recording.log 2>&1 &
   recorder=$!
   xcodebuild "${base[@]}" test-without-building -only-testing:LanjingUITests/LanjingUITests/testDetailMotion \
+    -only-testing:LanjingUITests/LanjingUITests/testSearchTabReturn \
     -testLanguage zh-Hans -testRegion CN -resultBundlePath "$PWD/build/Motion.xcresult" \
     -test-timeouts-enabled YES -maximum-test-execution-time-allowance 360 2>&1 | tee build/motion.log
   rc=${PIPESTATUS[0]}

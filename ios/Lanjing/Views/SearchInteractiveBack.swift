@@ -105,6 +105,21 @@ struct SearchInteractiveBack: UIViewControllerRepresentable {
                 }
                 registeredAnimatedCompletion = registered
                 if !registered { pendingTransition = false }
+                // Reselecting the active search tab pops Results in UIKit. Bind
+                // the landing field during this transition, not in didDisappear.
+                // Ignore pushes, detail shortcuts and switches between tabs.
+                let tabPop = isActive && !transition.initiallyInteractive &&
+                    landing != nil && landing !== owner &&
+                    transition.viewController(forKey: .from) === owner &&
+                    transition.viewController(forKey: .to) === landing &&
+                    !nav.viewControllers.contains(where: { $0 === owner })
+                if registered && tabPop {
+                    let change = onInteractiveDockChange
+                    DispatchQueue.main.async {
+                        guard !transition.isCancelled, nav.topViewController === landing else { return }
+                        change(true)
+                    }
+                }
                 if registered && interactiveLanding {
                     #if DEBUG && targetEnvironment(simulator)
                     dockProbe?.start()

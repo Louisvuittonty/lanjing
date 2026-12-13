@@ -16,6 +16,36 @@ final class LanjingUITests: XCTestCase {
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    @MainActor func testSearchTabReturn() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Native tab reselect") }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-welcome.v1", "YES",
+                               "--lanjing-test-presentation", "--lanjing-preview-search"]
+        app.launch()
+        let field = app.descendants(matching: .any)["search.field"].firstMatch
+        XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        for word in ["nature", "cosplay"] {
+            let suggestion = app.buttons["search.suggestion.\(word)"].firstMatch
+            XCTAssertTrue(suggestion.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            suggestion.tap()
+            let results = app.scrollViews["collection.screen"].firstMatch
+            XCTAssertTrue(results.waitForExistence(timeout: 15))
+            let button = app.tabBars.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@",
+                "navigation.search", ["搜索", "搜索壁纸", "Search"])).firstMatch
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 12))
+            button.tap()
+            XCTAssertTrue(app.buttons["search.history.\(word)"].firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 12))
+            XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            XCTAssertGreaterThan(field.frame.width, app.frame.width * 0.53)
+            XCTAssertGreaterThan(field.frame.midY, app.frame.midY)
+            XCTAssertFalse(app.keyboards.firstMatch.exists)
+        }
+        field.tap()
+        field.typeText("7")
+        XCTAssertEqual(field.value as? String, "7")
+    }
+
     @MainActor func testDetailMotion() throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("Requires the native search dock") }
         continueAfterFailure = false

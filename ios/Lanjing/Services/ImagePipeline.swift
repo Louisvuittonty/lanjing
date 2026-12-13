@@ -82,12 +82,9 @@ actor ImagePipeline {
             return try await PresentationFixture.favoriteBatchOriginal(for: url)
         }
         #endif
-        let file = try await BoundedImageDownload(url: url, onProgress: onProgress).start()
-        if Task.isCancelled {
-            try? FileManager.default.removeItem(at: file)
-            throw CancellationError()
+        return try await OriginalDiskCache.shared.file(for: url) {
+            try await BoundedImageDownload(url: url, onProgress: onProgress).start()
         }
-        return file
     }
 
     fileprivate static func isSecureImageURL(_ url: URL) -> Bool {
@@ -178,7 +175,7 @@ private final class BoundedImageDownload: NSObject, URLSessionDownloadDelegate {
     private let url: URL
     private let onProgress: (@Sendable (Int) -> Void)?
     private let lock = NSLock()
-    private var continuation: CheckedContinuation<URL, Error>?
+    private var continuation: CheckedContinuation<OriginalDiskCache.Download, Error>?
     private var session: URLSession?
     private var task: URLSessionDownloadTask?
     private var finished = false
@@ -194,7 +191,7 @@ private final class BoundedImageDownload: NSObject, URLSessionDownloadDelegate {
         self.onProgress = onProgress
     }
 
-    func start() async throws -> URL {
+    func start() async throws -> OriginalDiskCache.Download {
         try await withTaskCancellationHandler {
             try Task.checkCancellation()
             return try await withCheckedThrowingContinuation { continuation in
@@ -228,12 +225,12 @@ private final class BoundedImageDownload: NSObject, URLSessionDownloadDelegate {
         }
     }
 
-    private func finish(_ result: Result<URL, Error>) {
+    private func finish(_ result: Result<OriginalDiskCache.Download, Error>) {
         lock.lock()
         guard !finished else {
             lock.unlock()
             // Cancellation may win immediately before a file is moved into our directory.
-            if case .success(let file) = result { try? FileManager.default.removeItem(at: file) }
+            if case .success(let download) = result { try? FileManager.default.removeItem(at: download.file) }
             return
         }
         finished = true
@@ -334,7 +331,12 @@ private final class BoundedImageDownload: NSObject, URLSessionDownloadDelegate {
                 .appendingPathExtension(actualType.preferredFilenameExtension ?? "img")
             do { try FileManager.default.moveItem(at: location, to: file) }
             catch { throw ImagePipelineError.localFile }
-            finish(.success(file))
+            // Never persist redirected, ranged or detectably short responses.
+            let expected = ImageDownloadProgress.contentLength(for: response)
+            let cacheable = redirects == 0 && response.url == url
+                && response.value(forHTTPHeaderField: "Content-Range") == nil
+                && (expected == nil || expected == bytes)
+            finish(.success((file: file, cacheable: cacheable)))
         } catch let error as ImagePipelineError {
             finish(.failure(error))
         } catch {

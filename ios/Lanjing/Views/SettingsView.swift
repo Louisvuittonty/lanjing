@@ -45,6 +45,7 @@ struct SettingsView: View {
                 }
                 NavigationLink { WidgetHelp() } label: { Label("小组件", systemImage: "square.grid.2x2") }
             }
+            OriginalCacheSection()
             Section("支持") {
                 NavigationLink { AboutLanjing() } label: { Label("关于本应用", systemImage: "info.circle") }
                 NavigationLink { ConnectionDiagnosticsView() } label: { Label("连接诊断", systemImage: "network") }
@@ -65,6 +66,46 @@ struct SettingsView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("设置")
         .onChange(of: access.hasAPIKey) { _, hasKey in if !hasKey { unblur = false } }
+    }
+}
+
+private struct OriginalCacheSection: View {
+    @State private var bytes: Int64?
+    @State private var confirm = false
+    @State private var clearing = false
+
+    var body: some View {
+        Section {
+            Button {
+                confirm = true
+            } label: {
+                LabeledContent {
+                    if let bytes, !clearing {
+                        Text(bytes == 0 ? "0 KB" : ByteCountFormatter.string(fromByteCount: bytes, countStyle: .binary))
+                    } else { ProgressView() }
+                } label: { Label("清除原图缓存", systemImage: "internaldrive") }
+            }
+            .accessibilityIdentifier("settings.clearOriginals")
+            .disabled(clearing || (bytes ?? 0) == 0)
+            .confirmationDialog("清除原图缓存？", isPresented: $confirm, titleVisibility: .visible) {
+                Button("清除缓存", role: .destructive) {
+                    clearing = true
+                    Task {
+                        await OriginalDiskCache.shared.clear()
+                        bytes = await OriginalDiskCache.shared.byteCount()
+                        clearing = false
+                    }
+                }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("不会删除收藏或已保存到相册的照片。下次查看这些壁纸时可能需要重新下载。")
+            }
+            .task { bytes = await OriginalDiskCache.shared.byteCount() }
+        } header: {
+            Text("本机存储")
+        } footer: {
+            Text("已看过的原图会保存在本机，重新打开时优先读取。最多缓存 512 MB，优先清理最久未查看的图片。")
+        }
     }
 }
 
