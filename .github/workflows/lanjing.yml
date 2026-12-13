@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: ${{ fromJSON(startsWith(github.event.head_commit.message, 'Check appearance:') && '["appearance"]' || '["device","simulator"]') }}
+        task: ${{ fromJSON(startsWith(github.event.head_commit.message, 'Check motion:') && '["motion","unit"]' || startsWith(github.event.head_commit.message, 'Package motion:') && '["device"]' || startsWith(github.event.head_commit.message, 'Check appearance:') && '["appearance"]' || '["device","simulator"]') }}
     runs-on: macos-26
     timeout-minutes: 23
     steps:
@@ -20,6 +20,9 @@ jobs:
         run: |
           if [[ -d /Applications/Xcode_26.2.app ]]; then sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer; fi
           xcodebuild -version
+      - name: Run focused simulator checks
+        if: matrix.task == 'motion' || matrix.task == 'unit'
+        run: bash ios/scripts/test.sh "${{ matrix.task }}"
       - name: Compile and verify iPhoneOS archive
         if: matrix.task == 'device'
         run: bash ios/scripts/build.sh
@@ -40,3 +43,8 @@ jobs:
             ios/build/*.log
             ios/build/*.txt
             ios/build/*.png
+            ios/build/interaction.mp4
+            ios/build/attachments/*.png
+            ios/build/attachments/*.jpg
+            ios/build/attachments/*.mp4
+            ios/build/attachments/manifest.json

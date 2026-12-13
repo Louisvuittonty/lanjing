@@ -14,4 +14,62 @@ final class LanjingUITests: XCTestCase {
             XCTAssertTrue(button.isSelected)
         }
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    @MainActor func testDetailMotion() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Requires the native search dock") }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-welcome.v1", "YES", "-search.history", "[]",
+                               "--lanjing-test-presentation", "--lanjing-preview-search"]
+        app.launch()
+
+        let field = app.descendants(matching: .any)["search.field"].firstMatch
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        XCTAssertFalse(keyboard.exists)
+        field.tap()
+        field.typeText("nature\n")
+        let card = app.scrollViews["collection.screen"].buttons["wallpaper.qa0000"].firstMatch
+        XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        card.tap()
+
+        let preview = app.images["detail.preview"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        func checkChrome(_ visible: Bool) {
+            for id in ["detail.backToSearch", "detail.back", "detail.zoom", "detail.save", "detail.relatedHandle"] {
+                let button = app.buttons[id].firstMatch
+                XCTAssertTrue(button.wait(for: \.isHittable, toEqual: visible, timeout: 6),
+                              "\(id) should be hittable: \(visible)")
+            }
+        }
+        checkChrome(true)
+        let original = preview.frame
+        XCTAssertFalse(original.isEmpty)
+        // Tap inside the viewport, not the possibly cropped image bounds.
+        let artwork = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        for visible in [false, true] {
+            artwork.tap()
+            checkChrome(visible)
+            XCTAssertTrue(preview.exists)
+            let frame = preview.frame
+            XCTAssertEqual(frame.minX, original.minX, accuracy: 2)
+            XCTAssertEqual(frame.minY, original.minY, accuracy: 2)
+            XCTAssertEqual(frame.width, original.width, accuracy: 2)
+            XCTAssertEqual(frame.height, original.height, accuracy: 2)
+        }
+
+        app.buttons["detail.backToSearch"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["search.history.nature"].firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        let dock = field.frame, screen = app.frame
+        XCTAssertGreaterThan(dock.midY, screen.midY)
+        XCTAssertGreaterThan(dock.width, screen.width * 0.53)
+        XCTAssertFalse(app.buttons["search.submit"].firstMatch.isHittable)
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        field.tap()
+        field.typeText("7")
+        XCTAssertEqual(field.value as? String, "7")
+    }
+    #endif
 }

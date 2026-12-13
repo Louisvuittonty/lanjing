@@ -90,6 +90,7 @@ private struct RootView: View {
     @State private var pendingNativeSearch: String?
     // A dock presentation hint only; never changes the result or the path.
     @State private var nativeInteractiveReturnID: UUID?
+    @State private var shortcutMotion = ShortcutMotion()
     @StateObject private var searchNavigation = SearchResultNavigation()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -120,6 +121,7 @@ private struct RootView: View {
             }
             #endif
             .onChange(of: access.revision) { _, revision in
+                shortcutMotion.cancel()
                 homeFeed.discardStaleAuthorization(keeping: revision)
                 if searchResult?.authorizationRevision != revision { discardSearchResult() }
                 pendingNativeSearch = nil
@@ -132,6 +134,7 @@ private struct RootView: View {
                 drive.refresh(favorites)
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase != .active { shortcutMotion.cancel() }
                 if welcomed && phase == .active {
                     drive.refresh(favorites)
                     Task { await access.restoreSavedAccessIfNeeded() }
@@ -297,6 +300,10 @@ private struct RootView: View {
                 WallpaperDetailView(wallpaper: wallpaper, relatedPurity: purity) {
                     closeSearchFromDetail(route)
                 }
+                .background {
+                    ShortcutAnchor(motion: shortcutMotion)
+                        .frame(width: 0, height: 0).accessibilityHidden(true)
+                }
             }
         }
     }
@@ -395,11 +402,18 @@ private struct RootView: View {
     private func closeSearchFromDetail(_ route: SearchResultRoute) {
         guard showsSearch, searchNavigation.path.last == route,
               searchResult?.authorizationRevision == access.revision else { return }
-        // A single path mutation pops both routes; the landing confirms UIKit finished.
-        // Keep this identical to the ordinary return, which restores the native
-        // field reliably: mounting the provider early made the system settle on
-        // the compact button instead of the expanded field.
-        animateSearchReturn { searchNavigation.requestReturnFromDetail(route) }
+        // A two-route native pop normally hides the dock until didAppear.
+        // Complete the real pop without animation under the outgoing surface;
+        // didAppear still owns release and the one native search provider.
+        if !reduceMotion, shortcutMotion.prepare() {
+            nativeSearchPresented = false
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { searchNavigation.requestReturnFromDetail(route) }
+            shortcutMotion.slide()
+        } else {
+            animateSearchReturn { searchNavigation.requestReturnFromDetail(route) }
+        }
     }
 
     private func completeSearchShortcut(_ id: UUID) {
@@ -458,6 +472,7 @@ private struct RootView: View {
     private func leaveSearch() { activateRoot(selectedTab) }
 
     private func activateRoot(_ tab: LanjingRootTab) {
+        shortcutMotion.cancel()
         if showsSearch {
             // Changing roots is not the search screen's explicit back action.
             showsSearch = false

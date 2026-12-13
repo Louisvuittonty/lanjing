@@ -112,14 +112,14 @@ struct WallpaperDetailView: View {
                 background.ignoresSafeArea()
                 if canDisplay {
                     gallery(layout)
-                    if !imageOnly && scrollOffset < 108 {
+                    if scrollOffset < 108 {
                         photoControls
                             .padding(.horizontal, WallpaperPreviewChrome.inset)
                             .padding(.bottom, layout.railInset)
                             .frame(maxHeight: .infinity, alignment: .bottom)
                             .opacity(1 - Double(min(108, max(0, scrollOffset))) / 108)
-                            .allowsHitTesting(scrollOffset < 24)
-                            .accessibilityHidden(scrollOffset >= 24 || panel != nil)
+                            .allowsHitTesting(!imageOnly && scrollOffset < 24)
+                            .accessibilityHidden(imageOnly || scrollOffset >= 24 || panel != nil)
                     }
                 } else if locallyBlocked {
                     ContentUnavailableView("这张壁纸已在本机屏蔽", systemImage: "eye.slash",
@@ -140,24 +140,22 @@ struct WallpaperDetailView: View {
                         .onTapGesture { closePanel() }
                         .accessibilityHidden(true)
                 }
-                if !imageOnly {
-                    header
-                        .background {
-                            GeometryReader { chrome in
-                                Color.clear.onChange(of: chrome.size.height, initial: true) { _, height in
-                                    if height > 0 { headerHeight = height }
-                                }
+                // Keep the layout stable through both legs of the animation. In
+                // particular, the shelf's anchor depends on the measured header.
+                header
+                    .background {
+                        GeometryReader { chrome in
+                            Color.clear.onChange(of: chrome.size.height, initial: true) { _, height in
+                                if height > 0 { headerHeight = height }
                             }
                         }
-                        .padding(.horizontal, WallpaperPreviewChrome.inset)
-                        .padding(.top, WallpaperPreviewChrome.headerInset)
-                        // Only the removal animates: inserting with an offset
-                        // transition can leave the header stuck offscreen when
-                        // the detail is pushed without its own animation.
-                        .transition(.asymmetric(
-                            insertion: .opacity,
-                            removal: .move(edge: .top).combined(with: .opacity)))
-                }
+                    }
+                    .padding(.horizontal, WallpaperPreviewChrome.inset)
+                    .padding(.top, WallpaperPreviewChrome.headerInset)
+                    .offset(y: slidesOut ? -(geometry.safeAreaInsets.top + headerHeight + 16) : 0)
+                    .opacity(reducedAlpha)
+                    .allowsHitTesting(!imageOnly)
+                    .accessibilityHidden(imageOnly)
                 if canDisplay, let panel { floatingPanel(panel, layout: layout) }
             }
         }
@@ -254,7 +252,10 @@ struct WallpaperDetailView: View {
                                     .offset(y: -14)
                                 }
                             }
-                            .opacity(imageOnly ? 0 : 1)
+                            // Offset this content only, never the anchor or the
+                            // scroll view that owns the zoomed wallpaper.
+                            .offset(y: slidesOut ? layout.size.height - layout.travel - layout.headerEnd + 48 : 0)
+                            .opacity(reducedAlpha)
                             .allowsHitTesting(!imageOnly)
                             .accessibilityHidden(imageOnly)
                     }
@@ -354,14 +355,20 @@ struct WallpaperDetailView: View {
         else { dismiss() }
     }
 
+    private var slidesOut: Bool { imageOnly && !reduceMotion }
+    private var reducedAlpha: Double { imageOnly && reduceMotion ? 0 : 1 }
+    private var railTravel: CGFloat {
+        slidesOut ? WallpaperPreviewChrome.inset + WallpaperPreviewChrome.target + 12 : 0
+    }
+
     private func toggleImageOnly() {
         guard canDisplay, panel == nil, previewReady,
               imageOnly || abs(scrollOffset) < 24 else { return }
-        // Rails and header travel outward while fading (reference: ~0.15s),
-        // rather than the whole overlay disappearing in a single frame.
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
-            imageOnly.toggle()
-        }
+        // The four edges share one continuous, reversible motion. No removal
+        // transition on their parent: it would cut off the moving buttons.
+        let motion: Animation = reduceMotion ? .easeInOut(duration: 0.12)
+            : .timingCurve(0.28, 0.04, 0.25, 1.0, duration: 0.255)
+        withAnimation(motion) { imageOnly.toggle() }
     }
 
     private func togglePanel(_ selected: Panel) {
@@ -680,23 +687,12 @@ struct WallpaperDetailView: View {
     private var photoControls: some View {
         ZStack(alignment: .bottom) {
             HStack(alignment: .bottom) {
-                if !imageOnly {
-                    leftRail
-                        // Removal slides toward the rail's own edge; insertion
-                        // stays in place so the layout never starts offset.
-                        .transition(.asymmetric(
-                            insertion: .opacity,
-                            removal: .move(edge: .leading).combined(with: .opacity)))
-                }
+                leftRail.offset(x: -railTravel)
                 Spacer(minLength: 0)
-                if !imageOnly {
-                    rightRail
-                        .transition(.asymmetric(
-                            insertion: .opacity,
-                            removal: .move(edge: .trailing).combined(with: .opacity)))
-                }
+                rightRail.offset(x: railTravel)
             }
-            actionFeedback
+            .opacity(reducedAlpha)
+            actionFeedback.opacity(imageOnly ? 0 : 1)
         }
     }
 

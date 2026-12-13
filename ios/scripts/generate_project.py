@@ -104,7 +104,7 @@ def project_text() -> str:
         "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
         "TARGETED_DEVICE_FAMILY": "1,2", "SUPPORTS_MACCATALYST": "NO",
         "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO", "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
-        "MARKETING_VERSION": "1.0.0", "CURRENT_PROJECT_VERSION": "2",
+        "MARKETING_VERSION": "1.0.0", "CURRENT_PROJECT_VERSION": "3",
         "CODE_SIGNING_ALLOWED": "NO", "CODE_SIGNING_REQUIRED": "NO",
     }
     project_config = configurations("project", common, {

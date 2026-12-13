@@ -16,6 +16,24 @@ xcodebuild "${base[@]}" build-for-testing | tee build/sim-build.log
 xcrun simctl bootstatus "$id" -b
 app=io.github.louisvuittonty.lanjing
 xcrun simctl install "$id" build/Sim/Build/Products/Debug-iphonesimulator/Lanjing.app
+if [[ ${1:-regular} == unit ]]; then
+  xcodebuild "${base[@]}" test-without-building -only-testing:LanjingTests -skip-testing:LanjingTests/PublicConnectivityTests | tee build/tests.log
+  exit 0
+fi
+if [[ ${1:-regular} == motion ]]; then
+  xcrun simctl ui "$id" appearance light
+  set +e
+  xcrun simctl io "$id" recordVideo --codec=h264 --force build/interaction.mp4 >build/recording.log 2>&1 &
+  recorder=$!
+  xcodebuild "${base[@]}" test-without-building -only-testing:LanjingUITests/LanjingUITests/testDetailMotion \
+    -testLanguage zh-Hans -testRegion CN -resultBundlePath "$PWD/build/Motion.xcresult" \
+    -test-timeouts-enabled YES -maximum-test-execution-time-allowance 360 2>&1 | tee build/motion.log
+  rc=${PIPESTATUS[0]}
+  kill -INT "$recorder"
+  wait "$recorder"
+  xcrun xcresulttool export attachments --path build/Motion.xcresult --output-path build/attachments
+  exit "$rc"
+fi
 if [[ ${1:-regular} == appearance ]]; then
   xcrun simctl ui "$id" appearance light
   xcrun simctl launch "$id" "$app" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -welcome.v1 YES --lanjing-preview-settings | tee build/launch.txt
