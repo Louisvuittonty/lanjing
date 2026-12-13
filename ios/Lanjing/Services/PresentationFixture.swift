@@ -239,6 +239,7 @@ enum PresentationFixture {
 
     @MainActor static func image(for url: URL) -> UIImage {
         let index = Int(url.deletingPathExtension().lastPathComponent.dropFirst(2)) ?? 0
+        if ProcessInfo.processInfo.arguments.contains("--lanjing-preview-detail") || ProcessInfo.processInfo.arguments.contains("--lanjing-preview-editor"), let art = UIImage(named: "Horizon") { return art }
         let size = index % 3 == 0 ? CGSize(width: 300, height: 400) : CGSize(width: 400, height: 250)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

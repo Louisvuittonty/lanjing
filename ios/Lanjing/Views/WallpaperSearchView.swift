@@ -144,7 +144,7 @@ struct WallpaperSearchView: View {
                             .lineLimit(1)
                             .padding(.horizontal, 13)
                             .frame(minHeight: 32)
-                            .background(LanjingTheme.surface, in: Capsule())
+                            .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
                             .frame(minHeight: 38)
                             .contentShape(Rectangle())
                     }

@@ -7,6 +7,7 @@ struct FavoritesView: View {
     @ObservedObject private var blocked = BlockedWallpaperStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var photoSaver = PhotoSaver()
+    @EnvironmentObject private var drive: FavoritesDrive
     @State private var search = ""
     @State private var searchDraft = ""
     @State private var showsSearch = false
@@ -118,7 +119,8 @@ struct FavoritesView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("收藏仅保存在此设备上。岚镜不会将收藏上传或同步到 iCloud。")
+                    Text(drive.enabled ? "已开启安全收藏合并。取消收藏只影响此设备。" : "收藏仅保存在此设备上。可选择私有 iCloud 云盘文件夹，在多台设备间合并安全收藏。")
+                    NavigationLink("同步收藏") { DriveSettingsView() }
                 }
                 Section {
                     if blocked.ids.isEmpty {
@@ -170,8 +172,8 @@ struct FavoritesView: View {
                 if !search.isEmpty { Button("清除筛选") { search = "" } }
             }
             HStack {
-                Button { showsLocalInfo = true } label: { headerIcon("icloud.slash") }
-                    .accessibilityLabel("本机收藏，无云端同步")
+                Button { showsLocalInfo = true } label: { headerIcon(drive.enabled ? "icloud" : "icloud.slash") }
+                    .accessibilityLabel("收藏同步和屏蔽设置")
                     .accessibilityHint("查看本机说明，或恢复已屏蔽的壁纸")
                     .accessibilityIdentifier("favorites.localInfo")
                 Spacer()

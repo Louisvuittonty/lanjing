@@ -62,6 +62,13 @@ final class FavoritesStore: ObservableObject {
         persist(candidate)
     }
 
+    func addPublic(_ verified: [Wallpaper]) {
+        guard canWrite else { return }
+        var existing = Set(wallpapers.map(\.id))
+        let additions = verified.filter { $0.isSFW && DriveIndex.valid($0.id) && existing.insert($0.id).inserted }
+        if !additions.isEmpty { persist(additions + wallpapers) }
+    }
+
     func removeAll() {
         guard canWrite else { return }
         persist([])

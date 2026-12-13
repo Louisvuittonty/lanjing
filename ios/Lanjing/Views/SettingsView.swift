@@ -7,7 +7,7 @@ struct SettingsView: View {
     @AppStorage("defaultSort") private var sort = FeedKind.latest
     @AppStorage("zoom.fit") private var fit = false
     @AppStorage("unblurNSFW") private var unblur = false
-    @State private var help = false
+    @EnvironmentObject private var drive: FavoritesDrive
     private let site = URL(string: "https://wallhaven.cc")!
     private let project = URL(string: "https://github.com/Louisvuittonty/qibi-wallpapers/tree/ios/lanjing")!
 
@@ -38,6 +38,11 @@ struct SettingsView: View {
                     Text("填满屏幕").tag(false)
                     Text("完整图片").tag(true)
                 } label: { Label("默认缩放", systemImage: "arrow.up.left.and.arrow.down.right") }
+                NavigationLink { DriveSettingsView() } label: {
+                    LabeledContent {
+                        Text(drive.enabled ? "已开启" : "已关闭")
+                    } label: { Label("通过 iCloud 同步收藏", systemImage: "icloud") }
+                }
                 NavigationLink { WidgetHelp() } label: { Label("小组件", systemImage: "square.grid.2x2") }
             }
             Section("支持") {
@@ -91,7 +96,7 @@ private struct AboutLanjing: View {
             }
             Section("隐私") {
                 Text("搜索词和图片请求直接发给原站及图片域名。可选密钥存于本机钥匙串，只在向官方 API 请求授权数据时使用。请勿在反馈中提供密钥。")
-                Text("收藏、历史和屏蔽列表保存在本机，不随 Wallhaven 账户同步。卸载前请先保存所需壁纸。只有按下保存按钮才会申请添加照片的权限。")
+                Text("收藏、历史和屏蔽列表保存在本机，不随 Wallhaven 账户同步。若开启云盘合并，仅把安全收藏编号写入所选目录。卸载前请先保存所需壁纸。只有按下保存按钮才会申请添加照片的权限。")
             }
         }.navigationTitle("关于本应用").navigationBarTitleDisplayMode(.inline)
     }

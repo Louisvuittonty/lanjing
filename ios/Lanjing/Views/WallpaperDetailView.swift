@@ -935,6 +935,7 @@ private struct WallpaperShelfSnap: ScrollTargetBehavior {
 /// Keep this detail-only view in the existing target member; the project uses an explicit source list.
 @MainActor
 private struct WallpaperRelatedShelf: View {
+    @AppStorage("unblurNSFW") private var unblur = false
     let origin: Wallpaper
     let selectedPurity: PurityFilter
     let width: CGFloat
@@ -1035,6 +1036,7 @@ private struct WallpaperRelatedShelf: View {
                             WallpaperDetailView(wallpaper: item, relatedPurity: selectedPurity)
                         } label: {
                             RemoteImage(url: item.thumbs.large, maxPixel: 800)
+                                .blur(radius: !unblur && item.purity.lowercased() == "nsfw" ? 24 : 0)
                                 .frame(width: CGFloat(placement.width), height: CGFloat(placement.height))
                                 .clipShape(shape)
                                 .contentShape(shape)

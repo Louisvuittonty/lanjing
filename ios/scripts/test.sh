@@ -16,10 +16,10 @@ xcodebuild "${base[@]}" build-for-testing | tee build/sim-build.log
 xcrun simctl bootstatus "$id" -b
 app=io.github.louisvuittonty.lanjing
 xcrun simctl install "$id" build/Sim/Build/Products/Debug-iphonesimulator/Lanjing.app
-for screen in welcome settings home discover search; do
+for screen in welcome settings home discover search detail editor; do
   args=(-AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -appearance 0)
   if [[ $screen != welcome ]]; then args+=(-welcome.v1 YES "--lanjing-preview-$screen"); fi
-  if [[ $screen == home || $screen == discover ]]; then args+=(--lanjing-test-presentation); fi
+  if [[ $screen == home || $screen == discover || $screen == detail || $screen == editor ]]; then args+=(--lanjing-test-presentation); fi
   xcrun simctl ui "$id" appearance light
   xcrun simctl launch --terminate-running-process "$id" "$app" "${args[@]}"
   python3 -c 'import time; time.sleep(5)'

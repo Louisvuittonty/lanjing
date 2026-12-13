@@ -76,6 +76,7 @@ private struct RootView: View {
     // The native search tab can suspend or rebuild the Home view hierarchy.
     // Keep its loaded feed at the scene root, separate from search results.
     @StateObject private var homeFeed = HomeFeedShelf()
+    @StateObject private var drive = FavoritesDrive()
     @State private var selectedTab: LanjingRootTab
     @State private var incoming: WidgetLink?
     @AppStorage("welcome.v1") private var welcomed = false
@@ -106,7 +107,13 @@ private struct RootView: View {
     }
 
     var body: some View {
-        tabs
+        Group {
+            if welcomed { content } else { WelcomeScreen { welcomed = true } }
+        }
+            .environmentObject(drive)
+            .onChange(of: favorites.wallpapers) { old, new in
+                drive.changed(from: old, to: new, favorites: favorites)
+            }
             #if DEBUG && targetEnvironment(simulator)
             .overlay(alignment: .bottomLeading) {
                 if PresentationFixture.observesSearchReturn { searchLifecycleProbe }
@@ -119,12 +126,16 @@ private struct RootView: View {
                 nativeInteractiveReturnID = nil
                 nativeSearchPresented = false
             }
-            .task { await access.restoreSavedAccessIfNeeded() }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await access.restoreSavedAccessIfNeeded() } }
+            .task(id: welcomed) {
+                guard welcomed else { return }
+                await access.restoreSavedAccessIfNeeded()
+                drive.refresh(favorites)
             }
-            .fullScreenCover(isPresented: Binding(get: { !welcomed }, set: { if !$0 { welcomed = true } })) {
-                WelcomeScreen { welcomed = true }
+            .onChange(of: scenePhase) { _, phase in
+                if welcomed && phase == .active {
+                    drive.refresh(favorites)
+                    Task { await access.restoreSavedAccessIfNeeded() }
+                }
             }
             .onOpenURL { url in if let link = WidgetLink(url) { incoming = link } }
             .fullScreenCover(item: Binding(get: { welcomed ? incoming : nil }, set: { incoming = $0 })) { link in
@@ -137,6 +148,18 @@ private struct RootView: View {
             } message: {
                 Text(storageError ?? "暂时无法保存收藏，请检查设备存储空间。")
             }
+    }
+
+    @ViewBuilder private var content: some View {
+        #if DEBUG && targetEnvironment(simulator)
+        if PresentationFixture.enabled && ProcessInfo.processInfo.arguments.contains("--lanjing-preview-detail") {
+            NavigationStack { WallpaperDetailView(wallpaper: PresentationFixture.wallpaper(0)) }
+        } else if PresentationFixture.enabled && ProcessInfo.processInfo.arguments.contains("--lanjing-preview-editor") {
+            WallpaperEditor(wallpaper: PresentationFixture.wallpaper(0))
+        } else { tabs }
+        #else
+        tabs
+        #endif
     }
 
     @ViewBuilder private var tabs: some View {
@@ -472,7 +495,7 @@ private struct RootView: View {
 
     // Only fallback destinations render this dock; all taps share the native selection path.
     private var floatingDock: some View {
-        FloatingNavigationBar(selection: Binding(get: { selectedTab }, set: activateRoot),
+        FloatingNavigationBar(selection: Binding(get: { selectedTab }, set: { activateRoot($0) }),
                               searchSelected: showsSearch) { showsSearch = true }
             .padding(.horizontal, 18)
             .padding(.bottom, 6)
