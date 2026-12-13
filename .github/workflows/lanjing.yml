@@ -1,7 +1,8 @@
 name: Lanjing iOS
 on:
   push:
-    branches: ['ios/lanjing']
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

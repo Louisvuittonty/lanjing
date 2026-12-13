@@ -1,0 +1,14 @@
+# Xcode local files and build output
+.DS_Store
+DerivedData/
+**/xcuserdata/
+*.xcuserstate
+ios/build/
+*.xcarchive/
+*.xcresult/
+*.ipa
+*.dSYM/
+*.mobileprovision
+*.p12
+*.p8
+__pycache__/

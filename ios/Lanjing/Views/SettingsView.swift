@@ -9,7 +9,7 @@ struct SettingsView: View {
     @AppStorage("unblurNSFW") private var unblur = false
     @EnvironmentObject private var drive: FavoritesDrive
     private let site = URL(string: "https://wallhaven.cc")!
-    private let project = URL(string: "https://github.com/Louisvuittonty/qibi-wallpapers/tree/ios/lanjing")!
+    private let project = URL(string: "https://github.com/Louisvuittonty/lanjing")!
 
     var body: some View {
         List {
@@ -50,7 +50,7 @@ struct SettingsView: View {
                 NavigationLink { AboutLanjing() } label: { Label("关于本应用", systemImage: "info.circle") }
                 NavigationLink { ConnectionDiagnosticsView() } label: { Label("连接诊断", systemImage: "network") }
                 ShareLink(item: project) { Label("分享本应用", systemImage: "square.and.arrow.up") }
-                Link(destination: URL(string: "https://github.com/Louisvuittonty/qibi-wallpapers/issues/new")!) {
+                Link(destination: project.appendingPathComponent("issues").appendingPathComponent("new")) {
                     Label("发送反馈", systemImage: "envelope")
                 }
                 Link(destination: site) { Label("访问 wallhaven.cc", systemImage: "safari") }
