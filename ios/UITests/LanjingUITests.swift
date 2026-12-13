@@ -20,7 +20,7 @@ final class LanjingUITests: XCTestCase {
         guard #available(iOS 26.0, *) else { throw XCTSkip("Requires the native search dock") }
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-welcome.v1", "YES", "-search.history", "[]",
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-welcome.v1", "YES",
                                "--lanjing-test-presentation", "--lanjing-preview-search"]
         app.launch()
 
@@ -48,6 +48,8 @@ final class LanjingUITests: XCTestCase {
         XCTAssertFalse(original.isEmpty)
         // Tap inside the viewport, not the possibly cropped image bounds.
         let artwork = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        // Do not stop collecting native dock evidence on a chrome assertion.
+        continueAfterFailure = true
         for visible in [false, true] {
             artwork.tap()
             checkChrome(visible)

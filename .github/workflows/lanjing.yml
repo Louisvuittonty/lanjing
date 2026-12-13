@@ -47,4 +47,5 @@ jobs:
             ios/build/attachments/*.png
             ios/build/attachments/*.jpg
             ios/build/attachments/*.mp4
+            ios/build/attachments/*.txt
             ios/build/attachments/manifest.json

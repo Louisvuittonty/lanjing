@@ -32,6 +32,7 @@ struct WallpaperDetailView: View {
     @State private var framingRequest = 0
     @State private var previewReady = false
     @State private var imageOnly = false
+    @State private var restoredChrome = 0
     @State private var turns = 0
     @State private var editing = false
     @State private var watch = false
@@ -143,6 +144,7 @@ struct WallpaperDetailView: View {
                 // Keep the layout stable through both legs of the animation. In
                 // particular, the shelf's anchor depends on the measured header.
                 header
+                    .id(restoredChrome)
                     .background {
                         GeometryReader { chrome in
                             Color.clear.onChange(of: chrome.size.height, initial: true) { _, height in
@@ -368,7 +370,16 @@ struct WallpaperDetailView: View {
         // transition on their parent: it would cut off the moving buttons.
         let motion: Animation = reduceMotion ? .easeInOut(duration: 0.12)
             : .timingCurve(0.28, 0.04, 0.25, 1.0, duration: 0.255)
-        withAnimation(motion) { imageOnly.toggle() }
+        withAnimation(motion, completionCriteria: .removed) {
+            imageOnly.toggle()
+        } completion: {
+            guard !imageOnly else { return }
+            // Refresh glass hit targets only at rest; never rebuild the image,
+            // zoom view, shelf or navigation controller on a single tap.
+            var reset = Transaction(animation: nil)
+            reset.disablesAnimations = true
+            withTransaction(reset) { restoredChrome &+= 1 }
+        }
     }
 
     private func togglePanel(_ selected: Panel) {
