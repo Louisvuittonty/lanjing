@@ -1,0 +1,39 @@
+name: Lanjing iOS
+on:
+  push:
+    branches: ['ios/lanjing']
+permissions:
+  contents: read
+jobs:
+  ios:
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [device, simulator]
+    runs-on: macos-26
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Choose Xcode
+        run: |
+          if [[ -d /Applications/Xcode_26.2.app ]]; then sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer; fi
+          xcodebuild -version
+      - name: Compile and verify iPhoneOS archive
+        if: matrix.task == 'device'
+        run: bash ios/scripts/build.sh
+      - name: Test and render light and dark
+        if: matrix.task == 'simulator'
+        run: bash ios/scripts/test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lanjing-${{ matrix.task }}
+          retention-days: 5
+          path: |
+            ios/build/*.ipa
+            ios/build/SHA256SUMS
+            ios/build/*.log
+            ios/build/*.txt
+            ios/build/*.png
