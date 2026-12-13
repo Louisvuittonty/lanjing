@@ -16,6 +16,19 @@ xcodebuild "${base[@]}" build-for-testing | tee build/sim-build.log
 xcrun simctl bootstatus "$id" -b
 app=io.github.louisvuittonty.lanjing
 xcrun simctl install "$id" build/Sim/Build/Products/Debug-iphonesimulator/Lanjing.app
+if [[ ${1:-regular} == appearance ]]; then
+  xcrun simctl ui "$id" appearance light
+  xcrun simctl launch "$id" "$app" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -welcome.v1 YES --lanjing-preview-settings | tee build/launch.txt
+  for state in light dark light; do
+    xcrun simctl ui "$id" appearance "$state"
+    python3 -c 'import time; time.sleep(9)'
+    n=$((${n:-0}+1))
+    xcrun simctl io "$id" screenshot "build/settings-$n-$state.png"
+  done
+  shasum -a 256 build/*.png
+  if cmp -s build/settings-1-light.png build/settings-2-dark.png; then exit 2; fi
+  exit 0
+fi
 for screen in welcome settings home discover search detail editor; do
   args=(-AppleLanguages '(zh-Hans)' -AppleLocale zh_CN -appearance 0)
   if [[ $screen != welcome ]]; then args+=(-welcome.v1 YES "--lanjing-preview-$screen"); fi

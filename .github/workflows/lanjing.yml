@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [device, simulator]
+        task: ${{ fromJSON(startsWith(github.event.head_commit.message, 'Check appearance:') && '["appearance"]' || '["device","simulator"]') }}
     runs-on: macos-26
     timeout-minutes: 23
     steps:
@@ -23,6 +23,9 @@ jobs:
       - name: Compile and verify iPhoneOS archive
         if: matrix.task == 'device'
         run: bash ios/scripts/build.sh
+      - name: Check system appearance on a single live Settings process
+        if: matrix.task == 'appearance'
+        run: bash ios/scripts/test.sh appearance
       - name: Test and render light and dark
         if: matrix.task == 'simulator'
         run: bash ios/scripts/test.sh
