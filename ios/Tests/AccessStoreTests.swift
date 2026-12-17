@@ -834,6 +834,38 @@ final class AccessStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testKeyStorageStateDistinguishesFreshMissingResignAndTemporaryLock() async {
+        let preferences = MemoryAccessPreferences()
+        let storage = MemoryKeyStore()
+        let fresh = AccessStore(secureStore: storage, preferences: preferences, validator: { _ in })
+        XCTAssertEqual(fresh.keyStorageState, .missing)
+        XCTAssertTrue(fresh.saveKey(dummyKeyA))
+        XCTAssertTrue(preferences.hadSavedKey)
+
+        storage.key = nil // Models a new signing identity that cannot see the old item.
+        let afterResign = AccessStore(secureStore: storage, preferences: preferences, validator: { _ in })
+        XCTAssertEqual(afterResign.keyStorageState, .previouslySavedButMissing)
+        XCTAssertTrue(afterResign.keyStorageState.guidance?.contains("Bundle ID") == true)
+
+        storage.key = dummyKeyA
+        await afterResign.retryKeychainRead()
+        XCTAssertEqual(afterResign.keyStorageState, .available)
+        XCTAssertTrue(afterResign.isKeyVerified)
+
+        let lockedPreferences = MemoryAccessPreferences(hadSavedKey: true)
+        let lockedStorage = MemoryKeyStore(key: dummyKeyA)
+        lockedStorage.readError = APIKeychainError.status(errSecInteractionNotAllowed)
+        let locked = AccessStore(secureStore: lockedStorage, preferences: lockedPreferences, validator: { _ in })
+        XCTAssertEqual(locked.keyStorageState, .temporarilyUnavailable)
+        await locked.retryKeychainRead()
+        XCTAssertEqual(locked.keyStorageState, .temporarilyUnavailable)
+        lockedStorage.readError = nil
+        await locked.retryKeychainRead()
+        XCTAssertEqual(locked.keyStorageState, .available)
+        XCTAssertTrue(locked.isKeyVerified)
+    }
+
+    @MainActor
     func testRestorationFingerprintsNormalizedLegacyKey() async {
         let preferences = rememberedPreferences()
         let storage = MemoryKeyStore(key: " \n\t\(dummyKeyA)\r\n ")
@@ -923,6 +955,7 @@ final class AccessStoreTests: XCTestCase {
 private final class MemoryKeyStore: APIKeySecureStore {
     var key: String?
     var failRead = false
+    var readError: Error?
     var failSave = false
     var failDelete = false
     private(set) var saveCount = 0
@@ -930,6 +963,7 @@ private final class MemoryKeyStore: APIKeySecureStore {
 
     init(key: String? = nil) { self.key = key }
     func readKey() throws -> String? {
+        if let readError { throw readError }
         if failRead { throw SecretBearingTestError() }
         return key
     }

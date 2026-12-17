@@ -31,12 +31,16 @@ enum APIKeyFingerprint {
 @MainActor
 protocol AccessPreferencesStore: AnyObject {
     var rememberedAccess: RememberedAccess? { get set }
+    /// A non-secret marker lets the UI distinguish a fresh install from a
+    /// previously saved key that the current signing identity cannot read.
+    var hadSavedKey: Bool { get set }
 }
 
 /// Production adapter. A single encoded record prevents mixing different keys' flags.
 @MainActor
 final class UserDefaultsAccessPreferences: AccessPreferencesStore {
     private static let storageKey = "io.github.louisvuittonty.lanjing.wallhaven.remembered-access.v1"
+    private static let savedKeyMarker = "io.github.louisvuittonty.lanjing.wallhaven.saved-key.v1"
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
@@ -59,6 +63,11 @@ final class UserDefaultsAccessPreferences: AccessPreferencesStore {
             defaults.set(data, forKey: Self.storageKey)
         }
     }
+
+    var hadSavedKey: Bool {
+        get { defaults.bool(forKey: Self.savedKeyMarker) }
+        set { defaults.set(newValue, forKey: Self.savedKeyMarker) }
+    }
 }
 
 /// Injectable, side-effect-free defaults for callers supplying a custom secure store.
@@ -66,6 +75,10 @@ final class UserDefaultsAccessPreferences: AccessPreferencesStore {
 @MainActor
 final class MemoryAccessPreferences: AccessPreferencesStore {
     var rememberedAccess: RememberedAccess?
+    var hadSavedKey: Bool
 
-    init(rememberedAccess: RememberedAccess? = nil) { self.rememberedAccess = rememberedAccess }
+    init(rememberedAccess: RememberedAccess? = nil, hadSavedKey: Bool = false) {
+        self.rememberedAccess = rememberedAccess
+        self.hadSavedKey = hadSavedKey || rememberedAccess != nil
+    }
 }

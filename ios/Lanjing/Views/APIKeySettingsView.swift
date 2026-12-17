@@ -11,8 +11,12 @@ struct APIKeySettingsView: View {
 
     private var keyStatus: String {
         if access.isValidating { return "正在连接 Wallhaven…" }
-        if access.isKeyVerified { return "已验证 · 保存在本机" }
-        return access.hasAPIKey ? "已保存，等待验证" : "尚未保存密钥"
+        switch access.keyStorageState {
+        case .available:
+            return access.isKeyVerified ? "已验证 · 保存在本机" : "已保存，等待验证"
+        default:
+            return access.keyStorageState.title
+        }
     }
 
     var body: some View {
@@ -21,6 +25,22 @@ struct APIKeySettingsView: View {
             LanjingGlassSection("Wallhaven API key（可选）", footer: "输入框不会回显已有密钥，保存后即清空。保存成功会自动验证账户设置，不搜索或下载壁纸，也不会自动同意开启敏感内容。替换或删除密钥会关闭敏感访问。") {
                 LabeledContent("本机状态", value: keyStatus)
                     .accessibilityIdentifier("apiKey.status")
+                if let guidance = access.keyStorageState.guidance {
+                    Text(guidance)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("apiKey.storageGuidance")
+                }
+                if access.keyStorageState.requiresRetry {
+                    Button {
+                        Task { await access.retryKeychainRead() }
+                    } label: {
+                        Label("重试读取本机钥匙串", systemImage: "arrow.clockwise")
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("apiKey.retryRead")
+                }
                 Divider()
                 SecureField("粘贴新的 API key", text: $draft)
                     .textInputAutocapitalization(.never)
@@ -94,7 +114,7 @@ struct APIKeySettingsView: View {
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("apiKey.officialSettings")
                 Text("API key 可访问账户接口，应像密码一样保护。请在官方账户设置中自行获取，不要发到聊天、截图或分享给他人。")
-                Text("密钥只持久保存在本机钥匙串，其中的副本仅在设备解锁时可读取，不同步至 iCloud。验证和敏感内容请求仅通过 HTTPS 的 X-API-Key 请求头发给 Wallhaven API；访客浏览、图片下载、原站或分享链接不携带密钥。")
+                Text("密钥只持久保存在本机钥匙串。首次解锁设备后即可读取，使用 After First Unlock 保护，不同步至 iCloud；重签时必须保持同一个 Apple 开发团队、Bundle ID 和钥匙串权限。验证和敏感内容请求仅通过 HTTPS 的 X-API-Key 请求头发给 Wallhaven API；访客浏览、图片下载、原站或分享链接不携带密钥。")
                 Text("删除仅移除本机密钥，不会注销账户或撤销原站密钥。如怀疑泄露，请到 Wallhaven 官方设置中重新生成。")
             }
             .font(.callout)

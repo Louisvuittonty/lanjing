@@ -6,6 +6,7 @@ typealias APIKeyValidator = @Sendable (String) async throws -> Void
 @MainActor
 final class AccessStore: ObservableObject {
     @Published private(set) var hasAPIKey = false
+    @Published private(set) var keyStorageState: APIKeyStorageState = .missing
     @Published private(set) var isKeyVerified = false
     @Published private(set) var sensitiveEnabled = false
     @Published private(set) var authorizationNotice: String?
@@ -45,17 +46,34 @@ final class AccessStore: ObservableObject {
             if let saved = try secureStore.readKey() {
                 key = try APIKeyFormat.normalize(saved)
                 hasAPIKey = true
+                keyStorageState = .available
+                preferences.hadSavedKey = true
                 message = nil
             } else {
+                key = nil
+                hasAPIKey = false
+                keyStorageState = preferences.hadSavedKey ? .previouslySavedButMissing : .missing
                 preferences.rememberedAccess = nil
+                message = keyStorageState == .previouslySavedButMissing
+                    ? "本机曾保存过 API key，但当前安装包无法读取它。请检查重签名的 Apple 团队、Bundle ID 和钥匙串权限。"
+                    : nil
             }
         } catch is APIKeyFormat.ValidationError {
+            key = nil
+            hasAPIKey = false
+            keyStorageState = .invalid
             preferences.rememberedAccess = nil
             message = "已保存的 API key 格式无效，未启用。请重新保存或删除。"
         } catch let error as APIKeychainError {
+            key = nil
+            hasAPIKey = false
+            keyStorageState = error.storageState
             needsKeyReadRetry = true
             message = "无法读取本机钥匙串。\(error.safeMessage) 敏感内容访问保持关闭。"
         } catch {
+            key = nil
+            hasAPIKey = false
+            keyStorageState = .unavailable
             // A temporarily locked Keychain must not erase the user's remembered choice.
             needsKeyReadRetry = true
             // Never surface arbitrary errors: their descriptions can contain secrets.
@@ -90,6 +108,16 @@ final class AccessStore: ObservableObject {
         await validateSavedKey()
     }
 
+    /// Retry a read that was blocked by the device lock or the current signing
+    /// configuration. This never asks for or logs the credential.
+    func retryKeychainRead() async {
+        guard keyStorageState.requiresRetry else { return }
+        didAttemptRestore = false
+        loadSavedKey()
+        guard !needsKeyReadRetry else { return }
+        await restoreSavedAccessIfNeeded()
+    }
+
     var snapshot: APIAccess { APIAccess(apiKey: key, allowsSensitive: sensitiveEnabled) }
 
     @discardableResult
@@ -101,6 +129,8 @@ final class AccessStore: ObservableObject {
             try secureStore.saveKey(normalized)
             key = normalized
             hasAPIKey = true
+            keyStorageState = .available
+            preferences.hadSavedKey = true
             message = "API key 已保存到本机钥匙串，尚未验证。敏感内容访问已关闭。"
             return true
         } catch is APIKeyFormat.ValidationError {
@@ -122,6 +152,8 @@ final class AccessStore: ObservableObject {
             try secureStore.deleteKey()
             key = nil
             hasAPIKey = false
+            keyStorageState = .missing
+            preferences.hadSavedKey = false
             message = "本机 API key 已删除，敏感内容访问已关闭。此操作不会在 Wallhaven 撤销密钥。"
             return true
         } catch let error as APIKeychainError {

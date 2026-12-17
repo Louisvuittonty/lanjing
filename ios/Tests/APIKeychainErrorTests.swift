@@ -16,11 +16,13 @@ final class APIKeychainErrorTests: XCTestCase {
         XCTAssertFalse(error.safeMessage.contains(signingTestKey))
     }
 
-    func testKnownAndUnknownStatusesOnlyExposeControlledCopyAndNumbers() {
-        XCTAssertTrue(APIKeychainError.status(errSecInteractionNotAllowed).safeMessage.contains("解锁"))
-        XCTAssertTrue(APIKeychainError.status(errSecNotAvailable).safeMessage.contains("解锁"))
-        XCTAssertTrue(APIKeychainError.status(-99999).safeMessage.contains("-99999"))
-        XCTAssertTrue(APIKeychainError.invalidStoredData.safeMessage.contains("重新保存或删除"))
+    func testStorageStateSeparatesLockedSigningAndCorruptItems() {
+        XCTAssertEqual(APIKeychainError.status(errSecInteractionNotAllowed).storageState, .temporarilyUnavailable)
+        XCTAssertEqual(APIKeychainError.status(errSecNotAvailable).storageState, .temporarilyUnavailable)
+        XCTAssertEqual(APIKeychainError.status(errSecMissingEntitlement).storageState, .signingMismatch)
+        XCTAssertEqual(APIKeychainError.status(-99999).storageState, .unavailable)
+        XCTAssertEqual(APIKeychainError.invalidStoredData.storageState, .invalid)
+        XCTAssertTrue(APIKeyStorageState.previouslySavedButMissing.guidance?.contains("Apple 开发团队") == true)
     }
 
     @MainActor
