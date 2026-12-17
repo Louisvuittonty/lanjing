@@ -851,6 +851,8 @@ final class AccessStoreTests: XCTestCase {
         await afterResign.retryKeychainRead()
         XCTAssertEqual(afterResign.keyStorageState, .available)
         XCTAssertTrue(afterResign.isKeyVerified)
+        XCTAssertTrue(afterResign.removeKey())
+        XCTAssertFalse(preferences.hadSavedKey)
 
         let lockedPreferences = MemoryAccessPreferences(hadSavedKey: true)
         let lockedStorage = MemoryKeyStore(key: dummyKeyA)

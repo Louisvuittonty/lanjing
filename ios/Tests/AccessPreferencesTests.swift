@@ -58,6 +58,24 @@ final class AccessPreferencesTests: XCTestCase {
     }
 
     @MainActor
+    func testUserDefaultsMarkerMigratesAndPersistsWithoutCredential() throws {
+        let suite = "AccessPreferencesTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let legacy = UserDefaultsAccessPreferences(defaults: defaults)
+        XCTAssertFalse(legacy.hadSavedKey)
+        legacy.rememberedAccess = RememberedAccess(keyFingerprint: APIKeyFingerprint.make(for: dummyKey),
+                                                  isKeyVerified: true, sensitiveConsent: false)
+        XCTAssertTrue(legacy.hadSavedKey)
+        XCTAssertTrue(UserDefaultsAccessPreferences(defaults: defaults).hadSavedKey)
+        XCTAssertFalse(defaults.dictionaryRepresentation().values.contains { value in
+            (value as? String)?.contains(dummyKey) == true
+        })
+        legacy.hadSavedKey = false
+        XCTAssertFalse(UserDefaultsAccessPreferences(defaults: defaults).hadSavedKey)
+    }
+
+    @MainActor
     func testMemoryPreferencesAreIsolatedAndCanBeClearedWithoutUserDefaults() {
         let first = MemoryAccessPreferences()
         let second = MemoryAccessPreferences()

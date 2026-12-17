@@ -16,6 +16,12 @@ final class APIKeychainErrorTests: XCTestCase {
         XCTAssertFalse(error.safeMessage.contains(signingTestKey))
     }
 
+    @MainActor
+    func testKeychainUsesAfterFirstUnlockThisDeviceOnly() {
+        XCTAssertEqual(APIKeychain.accessibility as String, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+        XCTAssertNotEqual(APIKeychain.accessibility as String, kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String)
+    }
+
     func testStorageStateSeparatesLockedSigningAndCorruptItems() {
         XCTAssertEqual(APIKeychainError.status(errSecInteractionNotAllowed).storageState, .temporarilyUnavailable)
         XCTAssertEqual(APIKeychainError.status(errSecNotAvailable).storageState, .temporarilyUnavailable)

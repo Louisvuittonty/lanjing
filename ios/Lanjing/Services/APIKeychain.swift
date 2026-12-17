@@ -89,6 +89,8 @@ enum APIKeychainError: Error, LocalizedError {
 
 @MainActor
 struct APIKeychain: APIKeySecureStore {
+    static let accessibility = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+
     // Stable across app versions. No shared access group or extra entitlement.
     private var identity: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
@@ -112,7 +114,7 @@ struct APIKeychain: APIKeySecureStore {
         // Migration failure does not discard a successfully read credential;
         // the stricter prior protection remains and migration retries next launch.
         let accessibility: [String: Any] = [
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            kSecAttrAccessible as String: Self.accessibility
         ]
         _ = SecItemUpdate(identity as CFDictionary, accessibility as CFDictionary)
         return key
@@ -122,7 +124,7 @@ struct APIKeychain: APIKeySecureStore {
         let normalized = try APIKeyFormat.normalize(key)
         let attributes: [String: Any] = [
             kSecValueData as String: Data(normalized.utf8),
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            kSecAttrAccessible as String: Self.accessibility
         ]
         // Never delete before replacing: a failed write must preserve the old key.
         var status = SecItemUpdate(identity as CFDictionary, attributes as CFDictionary)

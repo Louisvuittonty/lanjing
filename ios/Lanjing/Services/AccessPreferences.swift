@@ -65,7 +65,14 @@ final class UserDefaultsAccessPreferences: AccessPreferencesStore {
     }
 
     var hadSavedKey: Bool {
-        get { defaults.bool(forKey: Self.savedKeyMarker) }
+        get {
+            if defaults.bool(forKey: Self.savedKeyMarker) { return true }
+            // Older builds only persisted this one-way record after validating
+            // a key; use its presence to migrate existing installations.
+            guard defaults.data(forKey: Self.storageKey) != nil else { return false }
+            defaults.set(true, forKey: Self.savedKeyMarker)
+            return true
+        }
         set { defaults.set(newValue, forKey: Self.savedKeyMarker) }
     }
 }
