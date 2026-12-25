@@ -60,8 +60,8 @@ fun Editor(w: Wall, s: Store, close: () -> Unit) {
         catch (e: Exception) { message = e.message ?: "原图加载失败" }
     }
     val bmp = source
-    Box(Modifier.fillMaxSize().background(Color(0xff101417))) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(Color(0xff101217))) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = close) { Icon(Icons.Rounded.Close, "关闭", tint = Color.White) }
                 Text("裁剪与调色", Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
@@ -93,7 +93,7 @@ fun Editor(w: Wall, s: Store, close: () -> Unit) {
                         } catch (e: Exception) { message = e.message ?: "保存失败" }
                         finally { busy = false }
                     }
-                }) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("保存", color = Color(0xff9addd5), fontWeight = FontWeight.Bold) }
+                }) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("保存", color = Color.White, fontWeight = FontWeight.Bold) }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
                 val side = maxWidth
@@ -106,7 +106,7 @@ fun Editor(w: Wall, s: Store, close: () -> Unit) {
                     Text("拖动平移 · 双指缩放", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).background(Color.Black.copy(.58f), CircleShape).padding(horizontal = 13.dp, vertical = 6.dp), color = Color.White, fontSize = 11.sp)
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp).glass(RoundedCornerShape(26.dp)).padding(horizontal=12.dp, vertical=8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("⌚ 表盘预览", color = Color.White, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     if (bmp != null) Image(bmp.asImageBitmap(), "圆形表盘裁切预览", Modifier.size(68.dp).clip(CircleShape).graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }, contentScale = ContentScale.Crop)

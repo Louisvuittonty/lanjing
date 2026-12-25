@@ -16,6 +16,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -27,11 +33,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.isNavigationBarContrastEnforced = false
+        window.isStatusBarContrastEnforced = false
         setContent {
             val store = remember { Store(applicationContext) }
             val dark = when(store.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
-            MaterialTheme(colorScheme = if(dark) darkColorScheme(primary=Color(0xff9addd5),background=Color(0xff101618))
-                else lightColorScheme(primary=Color(0xff166e69),background=Color(0xfff3f6f6))) {
+            MaterialTheme(colorScheme = glassScheme(dark)) {
                 Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) { Library(store) }
             }
         }
@@ -43,8 +50,16 @@ val icons = listOf(Icons.Rounded.Home,Icons.Rounded.Explore,Icons.Rounded.Search
 val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏览最多")
 
 @Composable fun Strip(labels:List<String>,current:Int,choose:(Int)->Unit) {
-    LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        items(labels.size) { i -> FilterChip(current==i,{choose(i)},{Text(labels[i])},shape=CircleShape) }
+    LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=3.dp)) {
+        items(labels.size) { i ->
+            val selected=current==i; val source=remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val scale by androidx.compose.animation.core.animateFloatAsState(if(source.collectIsPressedAsState().value).95f else 1f, spring(stiffness=650f),label="segment")
+            Surface(Modifier.graphicsLayer { scaleX=scale;scaleY=scale }.clip(CircleShape).clickable(interactionSource=source,indication=null){choose(i)},
+                shape=CircleShape,color=if(selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
+                shadowElevation=if(selected) 3.dp else 0.dp) {
+                Text(labels[i],Modifier.padding(horizontal=16.dp,vertical=9.dp),color=MaterialTheme.colorScheme.onSurface,fontSize=13.sp,fontWeight=if(selected) FontWeight.SemiBold else FontWeight.Normal)
+            }
+        }
     }
 }
 
@@ -66,7 +81,7 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
     LaunchedEffect(Unit) { home.reload(scope,s) }
     BackHandler(detail==null && tab!=0) { tab=0 }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=14.dp)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).padding(horizontal=16.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=8.dp)) {
                 Text(if(tab==0) "岚镜" else tabs[tab],Modifier.weight(1f),fontSize=31.sp,fontWeight=FontWeight.Bold)
                 if(tab==0 || tab==2) {
@@ -97,14 +112,15 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
                 }
             }
         }
-        Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(14.dp).widthIn(max=480.dp),
-            shape=CircleShape,shadowElevation=9.dp,color=MaterialTheme.colorScheme.surface.copy(alpha=.96f)) {
-            Row(Modifier.fillMaxWidth().padding(5.dp)) {
+        Surface(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.mandatorySystemGestures).union(WindowInsets.displayCutout))
+            .padding(start=14.dp,end=14.dp,bottom=7.dp).widthIn(max=480.dp).glass(CircleShape),
+            shape=CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=.78f)) {
+            Row(Modifier.fillMaxWidth().height(DockHeight).padding(4.dp)) {
                 tabs.forEachIndexed { i,t ->
                     val selected=tab==i
-                    Column(Modifier.weight(1f).clip(CircleShape).background(if(selected) MaterialTheme.colorScheme.primary.copy(.12f) else Color.Transparent)
-                        .clickable { tab=i }.padding(vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                        val ink=if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if(selected) MaterialTheme.colorScheme.surface else Color.Transparent)
+                        .clickable { tab=i }.padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                        val ink=MaterialTheme.colorScheme.onSurface
                         Icon(icons[i],null,tint=ink); Text(t,fontSize=11.sp,color=ink)
                     }
                 }
@@ -123,12 +139,12 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
 @Composable private fun Gallery(walls:List<Wall>,feed:Feed?,more:()->Unit,open:(Wall)->Unit,s:Store) {
     val state=feed?.grid ?: rememberLazyStaggeredGridState()
     LazyVerticalStaggeredGrid(StaggeredGridCells.Adaptive(148.dp),state=state,
-        contentPadding=PaddingValues(top=8.dp,bottom=112.dp),verticalItemSpacing=9.dp,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+        contentPadding=PaddingValues(top=10.dp,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         items(walls,key={it.id}) { w ->
-            Box(Modifier.fillMaxWidth().aspectRatio(w.ratio.coerceIn(.48f,1.53f)).clip(RoundedCornerShape(18.dp))
+            Box(Modifier.fillMaxWidth().aspectRatio(w.ratio.coerceIn(.48f,1.53f)).clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant).clickable { open(w) }) {
                 Thumb(w,s)
-                if(s.favorites.any { it.id==w.id }) Icon(Icons.Rounded.Favorite,"已收藏",Modifier.align(Alignment.TopEnd).padding(9.dp).size(20.dp),Color.White)
+                if(s.favorites.any { it.id==w.id }) Icon(Icons.Rounded.Favorite,"已收藏",Modifier.align(Alignment.TopEnd).padding(8.dp).size(29.dp).background(Color.Black.copy(.28f),CircleShape).padding(5.dp),Color.White)
             }
         }
         item(span=StaggeredGridItemSpan.FullLine) {

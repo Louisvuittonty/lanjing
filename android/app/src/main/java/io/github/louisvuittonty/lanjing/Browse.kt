@@ -35,7 +35,7 @@ private val topics=linkedMapOf("太空" to "space","森林" to "forest","山峦"
 }
 
 @Composable fun Discover(s:Store,search:(String)->Unit) {
-    LazyColumn(contentPadding=PaddingValues(bottom=116.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+    LazyColumn(contentPadding=PaddingValues(bottom=LocalListEnd.current),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         items(topics.entries.toList(),key={it.key}) { (title,query) ->
             var retry by remember { mutableIntStateOf(0) }
             var failed by remember { mutableStateOf(false) }
@@ -54,7 +54,7 @@ private val topics=linkedMapOf("太空" to "space","森林" to "forest","山峦"
                 if(failed) TextButton({retry++}) { Text("加载失败 · 重试") }
                 else LazyRow(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     items(cards?.size ?: 3) { i ->
-                        Box(Modifier.size(132.dp,202.dp).clip(RoundedCornerShape(19.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { search(query) }) {
+                        Box(Modifier.size(132.dp,202.dp).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { search(query) }) {
                             cards?.get(i)?.let { Thumb(it,s) }
                         }
                     }
@@ -67,7 +67,7 @@ private val topics=linkedMapOf("太空" to "space","森林" to "forest","山峦"
 @Composable fun SearchBox(q:String,change:(String)->Unit,s:Store,search:(String)->Unit,clear:()->Unit) {
     val focus=LocalFocusManager.current
     fun go(term:String) { focus.clearFocus(); search(term) }
-    OutlinedTextField(q,{change(it.take(180))},Modifier.fillMaxWidth().padding(vertical=9.dp),singleLine=true,shape=CircleShape,
+    OutlinedTextField(q,{change(it.take(180))},Modifier.fillMaxWidth().padding(vertical=9.dp).glass(RoundedCornerShape(22.dp)),singleLine=true,shape=RoundedCornerShape(22.dp),colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=Color.Transparent,unfocusedBorderColor=Color.Transparent,focusedContainerColor=MaterialTheme.colorScheme.surface,unfocusedContainerColor=MaterialTheme.colorScheme.surface),
         placeholder={ Text("搜索壁纸、标签或作者") },
         leadingIcon={IconButton({go(q)}) { Icon(Icons.Rounded.Search,"搜索壁纸") }},
         trailingIcon={if(q.isNotEmpty()) IconButton(clear) { Icon(Icons.Rounded.Close,"清空") }},
@@ -91,7 +91,7 @@ private val topics=linkedMapOf("太空" to "space","森林" to "forest","山峦"
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         labels.forEachIndexed { i,label ->
             val bit=4 shr i
-            FilterChip((bit and value)!=0,{set(flip(value,bit))},{Text(label)},shape=CircleShape)
+            SoftButton(label,primary=(bit and value)!=0){set(flip(value,bit))}
         }
     }
 }
@@ -112,8 +112,8 @@ private val topics=linkedMapOf("太空" to "space","森林" to "forest","山峦"
             if(s.access()!=null) Bits(listOf("安全","敏感","成人"),opt.rating) { opt=opt.copy(rating=it) }
             else Text("仅安全内容 · 可在设置中管理分级",fontSize=13.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                OutlinedButton({ opt=Options(sort=initial.sort,q=initial.q) }) { Text("重置") }
-                Button({ apply(opt) },Modifier.weight(1f)) { Text("应用筛选") }
+                SoftButton("重置"){ opt=Options(sort=initial.sort,q=initial.q) }
+                SoftButton("应用筛选",Modifier.weight(1f),primary=true){ apply(opt) }
             }
         }
     }

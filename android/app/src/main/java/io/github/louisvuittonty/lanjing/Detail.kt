@@ -7,7 +7,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -31,6 +30,7 @@ import java.io.File
 fun Detail(w: Wall, s: Store, close: () -> Unit, search: (String) -> Unit) {
     var current by remember(w.id) { mutableStateOf(w) }
     var chrome by remember { mutableStateOf(true) }
+    var expanded by remember { mutableStateOf(false) }
     var editor by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -57,52 +57,52 @@ fun Detail(w: Wall, s: Store, close: () -> Unit, search: (String) -> Unit) {
         try { photo=original(s.context,w) } catch(_:Exception) { failed=true }
     }
     if(editor) { Editor(current,s) { editor=false }; return }
-    Box(Modifier.fillMaxSize().background(Color(0xff080b0d)).clickable { chrome = !chrome }) {
+    Box(Modifier.fillMaxSize().background(Color(0xff080b0d))) {
         AsyncImage(model = photo ?: current.thumb, contentDescription = "壁纸详情", contentScale = if (s.fit) ContentScale.Fit else ContentScale.Crop,
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }
                 .pointerInput(current.id) { detectTransformGestures { centroid, pan, gestureZoom, _ ->
                     zoom = (zoom * gestureZoom).coerceIn(1f, 5f); panX += pan.x; panY += pan.y
-                } }.clickable { chrome = !chrome })
+                } })
         if (chrome) {
             Box(Modifier.fillMaxWidth().statusBarsPadding().padding(14.dp)) {
-                IconButton(onClick = close, modifier = Modifier.align(Alignment.CenterStart).background(Color.Black.copy(.42f), CircleShape)) {
-                    Icon(Icons.Rounded.ArrowBack, "返回", tint = Color.White)
+                IconButton(onClick = close, modifier = Modifier.align(Alignment.CenterStart).glass(CircleShape)) {
+                    Icon(Icons.Rounded.ArrowBack, "返回", tint = MaterialTheme.colorScheme.onSurface)
                 }
-                Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(onClick = { scope.launch { try { val f = original(s.context, current); val uri = saveImage(s.context, f); Toast.makeText(context, "已保存到图片目录", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(context, e.message ?: "保存失败", Toast.LENGTH_LONG).show() } } }, modifier = Modifier.background(Color.Black.copy(.42f), CircleShape)) { Icon(Icons.Rounded.Download, "保存", tint = Color.White) }
-                    IconButton(onClick = { editor = true }, modifier = Modifier.background(Color.Black.copy(.42f), CircleShape)) { Icon(Icons.Rounded.Crop, "裁剪编辑", tint = Color.White) }
-                    IconButton(onClick = { val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://wallhaven.cc/w/${current.id}"); context.startActivity(Intent.createChooser(intent, "分享壁纸链接")) }, modifier = Modifier.background(Color.Black.copy(.42f), CircleShape)) { Icon(Icons.Rounded.Share, "分享", tint = Color.White) }
+                GlassActions(Modifier.align(Alignment.CenterEnd)) {
+                    IconButton(onClick = { scope.launch { try { val f = original(s.context, current); val uri = saveImage(s.context, f); Toast.makeText(context, "已保存到图片目录", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(context, e.message ?: "保存失败", Toast.LENGTH_LONG).show() } } }, modifier = Modifier) { Icon(Icons.Rounded.Download, "保存", tint = MaterialTheme.colorScheme.onSurface) }
+                    IconButton(onClick = { editor = true }, modifier = Modifier) { Icon(Icons.Rounded.Crop, "裁剪编辑", tint = MaterialTheme.colorScheme.onSurface) }
+                    IconButton(onClick = { val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://wallhaven.cc/w/${current.id}"); context.startActivity(Intent.createChooser(intent, "分享壁纸链接")) }, modifier = Modifier) { Icon(Icons.Rounded.Share, "分享", tint = MaterialTheme.colorScheme.onSurface) }
                 }
             }
-            Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(), color = Color.Black.copy(.72f), shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.mandatorySystemGestures).union(WindowInsets.displayCutout)).padding(start=12.dp,end=12.dp,bottom=9.dp).glass(RoundedCornerShape(28.dp)).clickable { expanded=!expanded }.padding(horizontal=18.dp, vertical=13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("岚镜 · 壁纸详情", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                            Text("${current.id}  ·  ${current.purity}", color = Color.White.copy(.67f), fontSize = 12.sp)
+                            Text("岚镜 · 壁纸详情", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                            Text("${current.id}  ·  ${current.purity}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
-                        IconButton(onClick = { s.toggle(current) }) { Icon(if (s.favorites.any { it.id == current.id }) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "收藏", tint = Color(0xffff778b)) }
-                        IconButton(onClick = { confirmBlock = true }) { Icon(Icons.Rounded.Block, "屏蔽", tint = Color.White) }
+                        IconButton(onClick = { s.toggle(current) }) { Icon(if (s.favorites.any { it.id == current.id }) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "收藏", tint = if(s.favorites.any { it.id==current.id }) Color(0xffd84a66) else MaterialTheme.colorScheme.onSurface) }
+                        IconButton(onClick = { confirmBlock = true }) { Icon(Icons.Rounded.Block, "屏蔽", tint = MaterialTheme.colorScheme.onSurface) }
                     }
-                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    error?.let { Text(it, color = Color(0xffffb4ab), fontSize = 12.sp) }
+                    if (expanded && loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if(expanded) error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                     val tags = tagsFrom(current.json)
-                    if (tags.isNotEmpty()) {
+                    if (expanded && tags.isNotEmpty()) {
                         Text("标签", color = Color.White.copy(.7f), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            tags.forEach { tag -> SuggestionChip(onClick = { search(tag) }, label = { Text(tag, color = Color.White) }, colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Color.White.copy(.13f))) }
+                            tags.forEach { tag -> SuggestionChip(onClick = { search(tag) }, label = { Text(tag) }, colors = SuggestionChipDefaults.suggestionChipColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) }
                         }
                     }
                     val colors = paletteFrom(current.json)
-                    if (colors.isNotEmpty()) {
+                    if (expanded && colors.isNotEmpty()) {
                         Text("色彩", color = Color.White.copy(.7f), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 7.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { colors.forEach { Box(Modifier.size(26.dp).clip(CircleShape).background(it)) } }
                     }
                     val author = current.json.optJSONObject("uploader")?.optString("username")?.takeIf { it.isNotBlank() && it != "null" }
-                    Text("上传者：${author ?: "未知"}     ${current.json.optString("resolution")}", color = Color.White.copy(.8f), fontSize = 13.sp, modifier = Modifier.padding(top = 11.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { search("like:${current.id}") }, modifier = Modifier.weight(1f)) { Icon(Icons.Rounded.AutoAwesome, null); Spacer(Modifier.width(6.dp)); Text("相似壁纸") }
-                        OutlinedButton(onClick = { zoom = 1f; panX = 0f; panY = 0f; chrome = false }) { Icon(Icons.Rounded.Fullscreen, "沉浸查看") }
+                    if(expanded) Text("上传者：${author ?: "未知"}     ${current.json.optString("resolution")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 11.dp))
+                    if(expanded) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SoftButton("相似壁纸",Modifier.weight(1f)){ search("like:${current.id}") }; SoftButton("沉浸查看"){ zoom=1f;panX=0f;panY=0f;chrome=false }
+                    /*OutlinedButton(onClick = { search("like:${current.id}") }, modifier = Modifier.weight(1f)) { Icon(Icons.Rounded.AutoAwesome, null); Spacer(Modifier.width(6.dp)); Text("相似壁纸") }
+                        OutlinedButton(onClick = { zoom = 1f; panX = 0f; panY = 0f; chrome = false }) { Icon(Icons.Rounded.Fullscreen, "沉浸查看") }*/
                     }
                 }
             }

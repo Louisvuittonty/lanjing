@@ -1,7 +1,7 @@
-# 岚镜 Android 1.0.0 (1)
+# 岚镜 Android 1.0.0-b2
 
-由 iOS v1.0.0-b6 移植，独立 Android 工程，Kotlin + Compose。Android 8.0 起，目标 API 35。JDK 17、Gradle 8.9、Android SDK 35。在此目录执行 `gradle testDebugUnitTest assembleDebug`，调试包位于 `app/build/outputs/apk/debug/app-debug.apk`。GitHub Actions 临时调试签名不保证不同构建间一致，请勿作为正式发行签名。
+Android 原生 Compose 界面采用雾白与珍珠白玻璃层、石墨文字和一致的深色配色。首页、发现、搜索、筛选、收藏与设置统一圆角、层级和分段选择；详情保留原图为主，信息按需展开，并保留收藏、屏蔽、标签、作者、色板、相似搜索、缩放、裁剪、分享与保存。
 
-访客仅取安全壁纸。API Key 可选，经官方设置接口验证后由 Android Keystore 保护，重启应用需重新验证再开启其他分级。收藏、搜索历史和屏蔽保存在本机，无 iCloud 同步。原图缓存 512 MiB，单张 50 MiB，支持 PNG 和 JPEG。Android 10+ 保存至相册 Pictures/Lanjing，8–9 保存至应用外部专属 Pictures（卸载会删除）。表盘为预览，不会安装到手表。桌面小组件仅读取安全缩略图，自动更新由系统调度。
+底部导航为半透明浮层，使用公开 Android edge-to-edge / WindowInsets API，为系统导航与强制手势区、刘海和 IME 留空间，并关闭导航栏对比度强制 scrim。系统手势条由系统绘制，不覆盖伪造装饰。平台合成器对 backdrop blur 的支持因设备与 API 不同，本版使用原生半透明层及高光描边；不承诺真实背景模糊。侧向横屏及各厂商手势区仍需真机验收。
 
-测试覆盖默认分级、组合掩码、搜索转义、随机翻页和 CDN 地址。真机验收建议：亮暗模式切换、旋转、离线重试、搜索返回、收藏重启、原图保存、缩放裁剪和桌面刷新。非官方客户端，作品版权归原作者。
+访客安全内容、分级授权与加密存储、屏蔽、收藏、下载、编辑、API、小组件均保留。构建命令：`gradle --no-daemon assembleDebug testDebugUnitTest`。CI APK 为临时 debug 签名，仅供安装验证，不是可升级正式签名。版本号 1.0.0-b2 / versionCode 2。
