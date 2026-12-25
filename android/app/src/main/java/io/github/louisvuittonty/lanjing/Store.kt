@@ -110,7 +110,7 @@ class Store(val context:Context) {
         if (!saved || value.isEmpty()) return
         try {
             verifyKey(value)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             key=value; verified=true
         } catch (e:CancellationException) { throw e }
         catch (_:Exception) { verified=false; key=null }
