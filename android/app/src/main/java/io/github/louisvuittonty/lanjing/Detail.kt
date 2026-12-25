@@ -123,6 +123,7 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
             val topInset=with(density){ safe.getTop(this).toDp() }
             BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
                 val viewport=maxHeight
+                val viewportWidth=maxWidth
                 val peek=relatedPeek(viewport,bottomInset)
                 val travel=(viewport-peek-4.dp).coerceAtLeast(1.dp)
                 val reveal=(travel-topInset-64.dp).coerceAtLeast(1.dp)
@@ -156,7 +157,7 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
                 Box(Modifier.fillMaxSize().then(capture).clipToBounds().background(Color.Black)) {
                     val odd=turns%2==1
                     Box(Modifier.fillMaxSize().blur(if(chrome) 19.dp*progress else 0.dp),contentAlignment=Alignment.Center) {
-                        AsyncImage(photo ?: w.thumb,"壁纸 ${w.id}",Modifier.requiredSize(if(odd)maxHeight else maxWidth,if(odd)maxWidth else maxHeight)
+                        AsyncImage(photo ?: w.thumb,"壁纸 ${w.id}",Modifier.requiredSize(if(odd)viewport else viewportWidth,if(odd)viewportWidth else viewport)
                             .graphicsLayer {rotationZ=90f*turns;scaleX=zoom;scaleY=zoom;translationX=pan.x;translationY=pan.y},
                             contentScale=if(fit)ContentScale.Fit else ContentScale.Crop)
                     }
