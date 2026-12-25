@@ -1,6 +1,10 @@
 # 岚镜 Android 1.0.0-b12
 
-原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass12` / `versionCode 12` / 岚镜 · 12，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
+原生 Kotlin / Compose。桌面名称「岚镜」，版本 `1.0.0-b12`（`versionCode 12`），包名 `io.github.louisvuittonty.lanjing.android.glass12`，支持 Android 8.0（API 26）及以上。
+
+[Android b12 下载与校验](https://github.com/Louisvuittonty/lanjing/releases/tag/android-v1.0.0-b12) · [更名记录](../docs/project-memory/logs/2026.md#and-20261226-b12-label)
+
+可与 b11 等不同包名的版本并装，数据相互独立。此前的「岚镜 · 12」与本包同包名，不能同时安装。CI 使用临时调试签名，签名不同不能直接覆盖；卸载会清除本机收藏和设置，请先保留重要数据。
 
 ## 按钮和手势对照
 

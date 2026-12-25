@@ -19,7 +19,6 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".glass12"
-            manifestPlaceholders["appLabel"] = "岚镜 · 12"
         }
         release { isMinifyEnabled = false }
     }
