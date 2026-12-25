@@ -1,6 +1,6 @@
-# 岚镜 Android 1.0.0-b3
+# 岚镜 Android 1.0.0-b4
 
-原生 Kotlin / Compose。对照 iOS `v1.0.0-b6`（`fa958b7`），不是 SwiftUI 运行时或系统 Liquid Glass。调试包 `io.github.louisvuittonty.lanjing.android.glass3` / `versionCode 3` / 岚镜 · 3，API 26 起。可与 b2 并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
+原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass4` / `versionCode 4` / 岚镜 · 4，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
 
 ## 按钮和手势对照
 
@@ -17,3 +17,11 @@
 Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使用 Compose Pager 单页吸附和 22% 阈值，不逐项复制 UIKit 方向判定、速度预测、边缘阻尼；系统返回无 iOS 原生搜索坞交互预览。相似壁纸为独立页，不做连续滚动；不接 iCloud、Watch 配对或主体分割，滤镜为矩阵近似。编辑按内存限制采样，不承诺像素级原尺寸导出。API 26–28 保存到应用专属外部图片目录，29+ 到 Pictures/Lanjing。不同 ROM 的透明度、小白条、横屏和字号、无障碍、真实 CDN/账户、导出与桌面小组件仍需设备验收。
 
 在 `android` 执行 `gradle --no-daemon assembleDebug testDebugUnitTest`。CI 检查 12 项单元测试（含分级位、查询编码、榜单、历史与裁剪边界）、APK 签名、包名、版本、标签、最低 API 和 SHA-256。无正式发布。
+
+## b4 glass/inset and account behavior
+
+- The Compose root now draws edge-to-edge beneath status/navigation bars. Safe insets are reserved only for floating controls and the bottom dock; gallery content keeps a dock-aware end spacer so the last row remains reachable above the gesture area.
+- Status/navigation contrast is disabled where supported, while the existing graphics-layer frosted glass is used by the dock. This keeps the image surface full-bleed without a solid system-bar band.
+- Restricted (`sketchy` and `nsfw`) cards always load a real image-derived thumbnail through a blur modifier from first composition; clear frames are not shown during loading/recycling. Adult thumbnails become clear only after the existing explicit authorized reveal.
+- Encrypted saved keys are silently verified on cold launch in the background with bounded retries. Previously explicit consent is persisted for the same saved key, never granted to a newly entered key, and is cleared on key deletion/opt-out. Transient verification failures leave the saved key and consent available for retry but do not unlock content.
+- b4 uses `versionCode 4`, `versionName 1.0.0-b4`, and debug suffix `.glass4` for side-by-side installation.

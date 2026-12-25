@@ -94,10 +94,10 @@ import kotlinx.coroutines.*
                     Line();Setting(Icons.Rounded.DeleteOutline,"删除本机 API Key",danger=true,enabled=!busy){dialog="删除密钥"}
                 }
             }
-            Note("密钥加密保存在本机，仅通过 HTTPS 请求头发给 Wallhaven API。每次启动需重新验证。不用于图片、访客请求或分享，请勿截图或转发。")
+            Note("密钥加密保存在本机，仅通过 HTTPS 请求头发给 Wallhaven API。启动时会在后台静默恢复并验证已保存密钥；网络暂时不可用时可稍后重试。不用于图片、访客请求或分享，请勿截图或转发。")
             if(s.verified) Inset {
-                ToggleRow("允许选择敏感和成人分级",s.enabled){ if(it) dialog="内容授权" else { s.enabled=false;s.reveal=false;refresh() } }
-                if(s.enabled) ToggleRow("直接显示成人缩略图",s.reveal){s.reveal=it}
+                ToggleRow("允许选择敏感和成人分级",s.enabled){ if(it) dialog="内容授权" else { s.setConsent(false);s.setReveal(false);refresh() } }
+                if(s.enabled) ToggleRow("直接显示成人缩略图",s.reveal){s.setReveal(it)}
             }
             Inset { Setting(Icons.Rounded.OpenInNew,"前往官网获取密钥"){visit("https://wallhaven.cc/settings/api")} }
         } else {
@@ -147,7 +147,7 @@ import kotlinx.coroutines.*
                     "删除密钥"->{s.lock();refresh();task { s.forget();"已删除本机密钥" }}
                     "清除原图缓存"->task {clearCache(s.context);disk=cacheSize(s.context);"已清除原图缓存"}
                     "恢复屏蔽"->s.restore()
-                    "内容授权"->if(s.verified)s.enabled=true
+                    "内容授权"->if(s.verified)s.setConsent(true)
                 };dialog=""
             }) { Text(if(dialog=="内容授权") "我已成年，且当地法律允许" else if(confirm)dialog else "好",color=if(dialog in listOf("删除密钥","清除原图缓存"))c.error else c.primary) }})
     }

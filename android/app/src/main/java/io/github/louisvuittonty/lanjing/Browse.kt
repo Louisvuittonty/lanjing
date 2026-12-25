@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.*
@@ -25,14 +26,14 @@ import kotlinx.coroutines.CancellationException
 
 @Composable fun Thumb(w:Wall,s:Store) {
     var failed by remember(w.thumb) { mutableStateOf(false) }
-    when {
-        w.purity=="nsfw" && !s.reveal -> Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { Text("成人内容 · 点按查看") }
-        else -> {
-            AsyncImage(model=w.thumb,contentDescription=w.json.optString("resolution"),modifier=Modifier.fillMaxSize(),
-                contentScale=ContentScale.Crop,onError={failed=true},onSuccess={failed=false})
-            if(failed) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { Text("预览不可用",fontSize=12.sp) }
-        }
-    }
+    val restricted = shouldBlurThumbnail(w.purity, s.reveal)
+    // Always render an image-derived thumbnail first, but never expose a clear restricted frame.
+    // The blur modifier is present from the first composition, including Coil recycling/loading.
+    AsyncImage(model=w.thumb,contentDescription=w.json.optString("resolution"),
+        modifier=Modifier.fillMaxSize().then(if (restricted && !(w.purity=="nsfw" && s.reveal)) Modifier.blur(30.dp) else Modifier),
+        contentScale=ContentScale.Crop,onError={failed=true},onSuccess={failed=false})
+    if (restricted && !(w.purity=="nsfw" && s.reveal)) Box(Modifier.fillMaxSize().background(Color.White.copy(.10f)))
+    if(failed) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { Text("预览不可用",fontSize=12.sp) }
 }
 
 private val topics=linkedMapOf("太空" to "space","自然" to "nature","城市风光" to "cityscape","摄影" to "photography",

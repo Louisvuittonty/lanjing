@@ -72,6 +72,14 @@ class MainActivity : ComponentActivity() {
     var homeRail by remember { mutableStateOf(true) }
     var searchRail by remember { mutableStateOf(true) }
     val scope=rememberCoroutineScope()
+    // Cold-launch restore is silent, key stays in EncryptedSharedPreferences, and consent is not auto-granted.
+    LaunchedEffect(Unit) {
+        repeat(3) { attempt ->
+            s.restoreSaved()
+            if (s.verified || attempt == 2) return@LaunchedEffect
+            delay((attempt + 1) * 1500L)
+        }
+    }
     val pager=rememberPagerState(initialPage=s.defaultSort) { orders.size }
     var base by remember { mutableStateOf(Options(sort=s.defaultSort,period=2)) }
     val pages=remember { List(orders.size) { Feed(base.copy(sort=it)) } }
@@ -144,7 +152,7 @@ class MainActivity : ComponentActivity() {
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+24.dp else 12.dp) {
             Column(Modifier.fillMaxSize().then(capture).background(scheme.background)
-                .windowInsetsPadding(contentInsets).padding(start=16.dp,end=16.dp,top=6.dp)) {
+                .padding(start=16.dp,end=16.dp,top=6.dp)) {
                 when {
                     account -> Settings(s,true,{account=false},::resetAuthorization)
                     tab==0 -> {

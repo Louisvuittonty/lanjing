@@ -68,8 +68,11 @@ class Store(val context:Context) {
     })
     val shelves=mutableStateMapOf<String,List<Wall>>()
     var verified by mutableStateOf(false); private set
-    var enabled by mutableStateOf(false)
-    var reveal by mutableStateOf(false)
+    // Consent is explicit and scoped to the encrypted key; it survives process death.
+    var enabled by mutableStateOf(p.getBoolean("consent",false))
+        private set
+    var reveal by mutableStateOf(p.getBoolean("reveal",false))
+        private set
     var saved by mutableStateOf(p.getBoolean("saved",false))
     private var key:String?=null
     fun access()=if(verified && enabled) key else null
@@ -91,7 +94,27 @@ class Store(val context:Context) {
         history=if(q.isEmpty()) emptyList() else recentQueries(history,q)
         p.edit().putString("history",JSONArray(history).toString()).apply()
     }
-    fun lock() { verified=false; enabled=false; reveal=false; key=null }
+    fun lock() { verified=false; key=null }
+    fun setConsent(value:Boolean) {
+        enabled=value
+        if (!value) reveal=false
+        p.edit().putBoolean("consent",value).putBoolean("reveal",reveal).apply()
+    }
+    fun setReveal(value:Boolean) {
+        reveal=value
+        p.edit().putBoolean("reveal",value).apply()
+    }
+    /** Restore only an already saved key and previously explicit consent. Never grants a new key. */
+    suspend fun restoreSaved() {
+        val value=withContext(Dispatchers.IO) { vault.getString("value",null).orEmpty() }
+        if (!saved || value.isEmpty()) return
+        try {
+            verifyKey(value)
+            ensureActive()
+            key=value; verified=true
+        } catch (e:CancellationException) { throw e }
+        catch (_:Exception) { verified=false; key=null }
+    }
     suspend fun connect(raw:String) {
         val value=raw.trim().ifEmpty { withContext(Dispatchers.IO) { vault.getString("value",null).orEmpty() } }
         if(!value.matches(Regex("[a-zA-Z0-9]{16,256}"))) throw ApiFailure("请输入 16–256 位英文字母或数字")
@@ -101,12 +124,14 @@ class Store(val context:Context) {
             p.edit().putBoolean("saved",true).apply()
         }
         lock(); key=value; verified=true; saved=true
+        // A newly entered key never inherits consent from an older key.
+        setConsent(false); setReveal(false)
     }
     suspend fun forget() {
-        lock()
+        lock(); setConsent(false); setReveal(false)
         withContext(Dispatchers.IO) {
             check(vault.edit().remove("value").commit())
-            p.edit().remove("saved").apply()
+            p.edit().remove("saved").remove("consent").remove("reveal").apply()
         }
         saved=false
     }
