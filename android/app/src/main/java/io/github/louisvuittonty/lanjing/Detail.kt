@@ -7,6 +7,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -104,7 +105,6 @@ fun Detail(w: Wall, s: Store, close: () -> Unit, search: (String) -> Unit) {
                     /*OutlinedButton(onClick = { search("like:${current.id}") }, modifier = Modifier.weight(1f)) { Icon(Icons.Rounded.AutoAwesome, null); Spacer(Modifier.width(6.dp)); Text("相似壁纸") }
                         OutlinedButton(onClick = { zoom = 1f; panX = 0f; panY = 0f; chrome = false }) { Icon(Icons.Rounded.Fullscreen, "沉浸查看") }*/
                     }
-                }
             }
         }
         if (confirmBlock) AlertDialog(onDismissRequest = { confirmBlock = false }, title = { Text("屏蔽这张壁纸？") }, text = { Text("它将从首页、搜索和收藏展示中隐藏。") }, confirmButton = { TextButton(onClick = { s.block(current.id); confirmBlock = false; close() }) { Text("屏蔽") } }, dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text("取消") } })
