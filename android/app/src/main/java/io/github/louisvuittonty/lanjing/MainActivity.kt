@@ -1,0 +1,141 @@
+package io.github.louisvuittonty.lanjing
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.staggeredgrid.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.*
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val store = remember { Store(applicationContext) }
+            val dark = when(store.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+            MaterialTheme(colorScheme = if(dark) darkColorScheme(primary=Color(0xff9addd5),background=Color(0xff101618))
+                else lightColorScheme(primary=Color(0xff166e69),background=Color(0xfff3f6f6))) {
+                Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) { Library(store) }
+            }
+        }
+    }
+}
+
+val tabs = listOf("首页","发现","搜索","收藏","设置")
+val icons = listOf(Icons.Rounded.Home,Icons.Rounded.Explore,Icons.Rounded.Search,Icons.Rounded.Favorite,Icons.Rounded.Settings)
+val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏览最多")
+
+@Composable fun Strip(labels:List<String>,current:Int,choose:(Int)->Unit) {
+    LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        items(labels.size) { i -> FilterChip(current==i,{choose(i)},{Text(labels[i])},shape=CircleShape) }
+    }
+}
+
+@Composable fun Library(s:Store) {
+    var tab by remember { mutableIntStateOf(0) }
+    var detail by remember { mutableStateOf<Wall?>(null) }
+    var filter by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    val home = remember { Feed(Options(sort=s.defaultSort)) }
+    val results = remember { Feed(Options(sort=4)) }
+    val feed = if(tab==2) results else home
+    val scope = rememberCoroutineScope()
+    fun search(q:String) {
+        draft=q.trim()
+        if(draft.isEmpty()) return
+        detail=null; tab=2; s.record(draft)
+        results.reload(scope,s,results.opt.copy(q=draft))
+    }
+    LaunchedEffect(Unit) { home.reload(scope,s) }
+    BackHandler(detail==null && tab!=0) { tab=0 }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=14.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=8.dp)) {
+                Text(if(tab==0) "岚镜" else tabs[tab],Modifier.weight(1f),fontSize=31.sp,fontWeight=FontWeight.Bold)
+                if(tab==0 || tab==2) {
+                    IconButton({feed.reload(scope,s)}) { Icon(Icons.Rounded.Refresh,"刷新") }
+                    IconButton({filter=true}) { Icon(Icons.Rounded.Tune,"筛选") }
+                }
+            }
+            when(tab) {
+                1 -> Discover(s,::search)
+                4 -> Settings(s) {
+                    detail=null
+                    results.reset(Options(sort=4)); draft=""
+                    home.reload(scope,s,Options(sort=s.defaultSort))
+                }
+                else -> {
+                    if(tab==2) SearchBox(draft,{draft=it},s,::search) {
+                        draft=""; results.reset(Options(sort=4))
+                    }
+                    if(tab!=3 && (tab!=2 || results.opt.q.isNotEmpty())) {
+                        Strip(orders,feed.opt.sort) { feed.reload(scope,s,feed.opt.copy(sort=it)) }
+                        if(feed.opt.sort==3) Strip(periods,feed.opt.period) { feed.reload(scope,s,feed.opt.copy(period=it)) }
+                    }
+                    val walls = (if(tab==3) s.favorites else feed.rows).filter { s.visible(it) }
+                    if(tab==3) Text("本机收藏  ·  ${walls.size}",color=MaterialTheme.colorScheme.primary,modifier=Modifier.padding(vertical=12.dp))
+                    if(tab!=2 || results.opt.q.isNotEmpty()) {
+                        Gallery(walls,if(tab==3) null else feed,{feed.load(scope,s)},{detail=it},s)
+                    }
+                }
+            }
+        }
+        Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(14.dp).widthIn(max=480.dp),
+            shape=CircleShape,shadowElevation=9.dp,color=MaterialTheme.colorScheme.surface.copy(alpha=.96f)) {
+            Row(Modifier.fillMaxWidth().padding(5.dp)) {
+                tabs.forEachIndexed { i,t ->
+                    val selected=tab==i
+                    Column(Modifier.weight(1f).clip(CircleShape).background(if(selected) MaterialTheme.colorScheme.primary.copy(.12f) else Color.Transparent)
+                        .clickable { tab=i }.padding(vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                        val ink=if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(icons[i],null,tint=ink); Text(t,fontSize=11.sp,color=ink)
+                    }
+                }
+            }
+        }
+        if(filter) Filters(feed.opt,s,{filter=false}) { feed.reload(scope,s,it); filter=false }
+        detail?.let { key(it.id) { Detail(it,s,{detail=null},::search) } }
+    }
+}
+
+@Composable private fun Gallery(walls:List<Wall>,feed:Feed?,more:()->Unit,open:(Wall)->Unit,s:Store) {
+    val state=feed?.grid ?: rememberLazyStaggeredGridState()
+    LazyVerticalStaggeredGrid(StaggeredGridCells.Adaptive(148.dp),state=state,
+        contentPadding=PaddingValues(top=8.dp,bottom=112.dp),verticalItemSpacing=9.dp,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+        items(walls,key={it.id}) { w ->
+            Box(Modifier.fillMaxWidth().aspectRatio(w.ratio.coerceIn(.48f,1.53f)).clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant).clickable { open(w) }) {
+                Thumb(w,s)
+                if(s.favorites.any { it.id==w.id }) Icon(Icons.Rounded.Favorite,"已收藏",Modifier.align(Alignment.TopEnd).padding(9.dp).size(20.dp),Color.White)
+            }
+        }
+        item(span=StaggeredGridItemSpan.FullLine) {
+            Box(Modifier.fillMaxWidth().padding(14.dp),contentAlignment=Alignment.Center) {
+                when {
+                    feed?.busy==true -> CircularProgressIndicator()
+                    feed?.error!=null -> TextButton(more) { Text("${feed.error} · 重试") }
+                    feed?.next!=null -> { LaunchedEffect(feed,feed.next) { more() }; TextButton(more) { Text("加载更多") } }
+                    walls.isEmpty() -> Text(if(feed==null) "还没有收藏，打开壁纸点爱心即可收藏" else "没有符合条件的壁纸")
+                    else -> Text("已经到底了")
+                }
+            }
+        }
+    }
+}

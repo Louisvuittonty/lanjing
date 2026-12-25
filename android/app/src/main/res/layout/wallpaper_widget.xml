@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:padding="4dp" android:background="#00000000">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#17302F" android:clipToOutline="true">
+        <ImageView android:id="@+id/widget_image" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:scaleType="centerCrop"
+            android:contentDescription="随机壁纸预览" android:background="#244441" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="54dp"
+            android:layout_gravity="bottom" android:background="#990B1515" />
+        <TextView android:id="@+id/widget_title" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_gravity="bottom|start"
+            android:layout_marginStart="14dp" android:layout_marginEnd="52dp"
+            android:layout_marginBottom="15dp" android:ellipsize="end" android:maxLines="1"
+            android:text="岚镜 · 随机壁纸" android:textColor="#FFFFFF" android:textSize="14sp"
+            android:textStyle="bold" />
+        <ImageButton android:id="@+id/widget_refresh" android:layout_width="42dp"
+            android:layout_height="42dp" android:layout_gravity="bottom|end"
+            android:layout_marginEnd="8dp" android:layout_marginBottom="7dp"
+            android:background="#44FFFFFF" android:contentDescription="换一张壁纸"
+            android:padding="10dp" android:src="@android:drawable/ic_menu_rotate" android:tint="#FFFFFF" />
+    </FrameLayout>
+</FrameLayout>
