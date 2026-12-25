@@ -54,6 +54,11 @@ fun glassScheme(dark: Boolean): ColorScheme {
 }
 val ColorScheme.night get()=background.luminance()<.4f
 
+// One popup surface for menus, sheets, and detail overlays. Apply alpha to
+// the surface only so labels and touch feedback stay fully opaque.
+internal val ColorScheme.glassCardColor get()=surface.copy(alpha=.98f)
+internal val GlassCardShape=RoundedCornerShape(22.dp)
+
 @Composable fun Modifier.pressBounce(source:MutableInteractionSource):Modifier {
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if(pressed).94f else 1f,spring(dampingRatio=.62f,stiffness=510f),label="glassPress")

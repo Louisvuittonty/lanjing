@@ -63,8 +63,8 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
 }
 
 @Composable fun ChoiceMenu(open:Boolean,close:()->Unit,items:List<String>,selected:Int,choose:(Int)->Unit) {
-    DropdownMenu(expanded=open,onDismissRequest=close,shape=androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
-        containerColor=MaterialTheme.colorScheme.surface.copy(.98f)) {
+    DropdownMenu(expanded=open,onDismissRequest=close,shape=GlassCardShape,
+        containerColor=MaterialTheme.colorScheme.glassCardColor,tonalElevation=0.dp) {
         items.forEachIndexed { i,label ->
             DropdownMenuItem(text={Text(label)},leadingIcon={
                 if(i==selected) Icon(Icons.Rounded.Check,"已选择",tint=MaterialTheme.colorScheme.primary) else Spacer(Modifier.size(24.dp))

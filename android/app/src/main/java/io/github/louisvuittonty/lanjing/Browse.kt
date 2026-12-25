@@ -110,7 +110,8 @@ private val suggestions=listOf("video games","black holes","fantasy art","illust
 @Composable fun Filters(initial:Options,isSearch:Boolean,dismiss:()->Unit,apply:(Options)->Unit) {
     var opt by remember { mutableStateOf(initial) }
     val c=MaterialTheme.colorScheme
-    ModalBottomSheet(onDismissRequest=dismiss,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.background) {
+    ModalBottomSheet(onDismissRequest=dismiss,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.glassCardColor,contentColor=c.onSurface,tonalElevation=0.dp,
+        shape=GlassCardShape) {
         Column(Modifier.padding(horizontal=18.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Round(Icons.Rounded.Close,"取消筛选",click=dismiss)

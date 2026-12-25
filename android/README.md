@@ -1,6 +1,6 @@
-# 岚镜 Android 1.0.0-b7
+# 岚镜 Android 1.0.0-b8
 
-原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass7` / `versionCode 7` / 岚镜 · 7，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
+原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass8` / `versionCode 8` / 岚镜 · 8，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
 
 ## 按钮和手势对照
 
@@ -44,3 +44,8 @@ Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使�
 - 移除发现导航与专题页，保留底栏滑选及独立搜索。
 - 固定的详情玻璃按钮按参考调整：左上返回与图片尺寸、右上信息与更多、左下构图/旋转、右下保存/收藏。
 - 双列相似图在同一个滚动区域里先露出顶部，拖动时连续穿过固定顶部控件；短横条可轻点展开，下拉或返回可回到照片。
+
+## b8 shared home and detail glass
+
+- Detail capsules now use the existing home toolbar glass gradient, border and theme text colors. The bottom navigation keeps its existing backdrop lens.
+- The home ranking menu and filter sheet, detail info/more panels and confirmations share one themed popup surface. Its opacity applies to the background, not the text, icons or gestures. Detail placement and related-wallpaper scrolling are unchanged.
