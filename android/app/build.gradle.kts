@@ -13,13 +13,13 @@ android {
         minSdk = 26
         targetSdk = 35
         manifestPlaceholders["appLabel"] = "岚镜"
-        versionCode = 2
-        versionName = "1.0.0-b2"
+        versionCode = 3
+        versionName = "1.0.0-b3"
     }
     buildTypes {
         debug {
-            applicationIdSuffix = ".glass"
-            manifestPlaceholders["appLabel"] = "岚镜 · 玻璃版"
+            applicationIdSuffix = ".glass3"
+            manifestPlaceholders["appLabel"] = "岚镜 · 3"
         }
         release { isMinifyEnabled = false }
     }

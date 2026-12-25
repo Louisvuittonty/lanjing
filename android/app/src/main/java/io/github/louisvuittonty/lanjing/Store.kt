@@ -81,9 +81,14 @@ class Store(val context:Context) {
         p.edit().putString("favorites",JSONArray(favorites.map { it.json }).toString()).apply()
     }
     fun block(id:String) { blocked=blocked+id; p.edit().putStringSet("blocked",blocked).apply() }
+    fun unblock(id:String) { blocked=blocked-id; p.edit().putStringSet("blocked",blocked).apply() }
     fun restore() { blocked=emptySet(); p.edit().remove("blocked").apply() }
+    fun removeQuery(q:String) {
+        history=history.filterNot { it==q }
+        p.edit().putString("history",JSONArray(history).toString()).apply()
+    }
     fun record(q:String) {
-        history=if(q.isEmpty()) emptyList() else (listOf(q)+history).distinct().take(20)
+        history=if(q.isEmpty()) emptyList() else recentQueries(history,q)
         p.edit().putString("history",JSONArray(history).toString()).apply()
     }
     fun lock() { verified=false; enabled=false; reveal=false; key=null }
@@ -106,3 +111,5 @@ class Store(val context:Context) {
         saved=false
     }
 }
+
+fun recentQueries(history:List<String>,q:String)=(listOf(q.trim())+history).filter { it.isNotBlank() }.distinct().take(12)

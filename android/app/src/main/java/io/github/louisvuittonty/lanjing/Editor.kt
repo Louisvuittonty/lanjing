@@ -37,7 +37,7 @@ import java.io.FileOutputStream
 import kotlin.math.max
 
 @Composable
-fun Editor(w: Wall, s: Store, close: () -> Unit) {
+fun Editor(w: Wall, s: Store, watch:Boolean, close: () -> Unit) {
     var source by remember(w.id) { mutableStateOf<Bitmap?>(null) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var panX by remember { mutableFloatStateOf(0f) }
@@ -97,7 +97,7 @@ fun Editor(w: Wall, s: Store, close: () -> Unit) {
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
                 val side = maxWidth
-                Box(Modifier.size(side).onSizeChanged { viewportW = it.width.toFloat(); viewportH = it.height.toFloat() }.clip(RoundedCornerShape(25.dp)).background(Color(0xff1b2226))
+                Box(Modifier.width(side).aspectRatio(if(watch)396f/484f else 1f).onSizeChanged { viewportW = it.width.toFloat(); viewportH = it.height.toFloat() }.clip(RoundedCornerShape(25.dp)).background(Color(0xff1b2226))
                     .pointerInput(bmp) { detectTransformGestures { _, pan, factor, _ -> zoom = (zoom * factor).coerceIn(1f, 8f); panX += pan.x; panY += pan.y } }, contentAlignment = Alignment.Center) {
                     if (bmp != null) Image(bmp.asImageBitmap(), "裁剪预览", Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }, contentScale = ContentScale.Crop,
                         colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(saturation); val a = floatArrayOf(brightness,0f,0f,0f,0f, 0f,brightness,0f,0f,0f, 0f,0f,brightness,0f,0f,0f,0f,0f,1f,0f); val b = androidx.compose.ui.graphics.ColorMatrix(a); this *= b }))

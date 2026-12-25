@@ -7,7 +7,7 @@ import androidx.compose.runtime.*
 import org.json.JSONObject
 import kotlinx.coroutines.*
 
-val periods = listOf("1 天","3 天","1 周","1 个月","3 个月","6 个月","1 年")
+val periods = listOf("最近1天","最近3天","最近1周","最近1个月","最近3个月","最近6个月","最近1年")
 private val ranges = listOf("1d","3d","1w","1M","3M","6M","1y")
 private val sorts = listOf("random","date_added","hot","toplist","favorites","views")
 private val ratios = listOf("","portrait","landscape","1x1","21x9")

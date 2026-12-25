@@ -7,7 +7,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.pager.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -50,7 +53,7 @@ class MainActivity : ComponentActivity() {
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = false
+                    isAppearanceLightNavigationBars = !dark
                 }
             }
             MaterialTheme(colorScheme = glassScheme(dark)) {
@@ -60,43 +63,66 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-val tabs = listOf("首页","发现","搜索","收藏","设置")
-val icons = listOf(Icons.Rounded.Home,Icons.Rounded.Explore,Icons.Rounded.Search,Icons.Rounded.Favorite,Icons.Rounded.Settings)
-val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏览最多")
 
-@Composable fun Strip(labels:List<String>,current:Int,choose:(Int)->Unit) {
-    LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=3.dp)) {
-        items(labels.size) { i ->
-            val selected=current==i; val source=remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            val scale by androidx.compose.animation.core.animateFloatAsState(if(source.collectIsPressedAsState().value).95f else 1f, spring(stiffness=650f),label="segment")
-            Surface(Modifier.graphicsLayer { scaleX=scale;scaleY=scale }.clip(CircleShape).clickable(interactionSource=source,indication=null){choose(i)},
-                shape=CircleShape,color=if(selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
-                shadowElevation=if(selected) 3.dp else 0.dp) {
-                Text(labels[i],Modifier.padding(horizontal=16.dp,vertical=9.dp),color=MaterialTheme.colorScheme.onSurface,fontSize=13.sp,fontWeight=if(selected) FontWeight.SemiBold else FontWeight.Normal)
+@Composable fun Library(s:Store) {
+    var root by remember { mutableIntStateOf(0) }
+    var searching by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    var shelf by remember { mutableStateOf("") }
+    var detail by remember { mutableStateOf<Wall?>(null) }
+    var filter by remember { mutableStateOf(false) }
+    var account by remember { mutableStateOf(false) }
+    var homeRail by remember { mutableStateOf(true) }
+    var searchRail by remember { mutableStateOf(true) }
+    val scope=rememberCoroutineScope()
+    val pager=rememberPagerState(initialPage=s.defaultSort) { orders.size }
+    var base by remember { mutableStateOf(Options(sort=s.defaultSort,period=2)) }
+    val pages=remember { List(orders.size) { Feed(base.copy(sort=it)) } }
+    val results=remember { Feed(Options(sort=4,period=2)) }
+    val collection=remember { Feed(Options(sort=4)) }
+    val discoverState=rememberLazyListState()
+    val landing=searching && results.opt.q.isEmpty()
+    val tab=if(searching) SEARCH else root
+    fun submit(raw:String) {
+        val q=raw.trim(); if(q.isEmpty()) return
+        detail=null; searching=true; draft=q; s.record(q)
+        results.reload(scope,s,Options(q=q,sort=4,period=2))
+    }
+    fun toLanding() { detail=null; results.reset(Options(sort=4,period=2)); searching=true }
+    fun cancel() { searching=false; draft=""; results.reset(Options(sort=4,period=2)) }
+    fun back() {
+        when {
+            account->account=false
+            searching && !landing->toLanding()
+            searching->cancel()
+            root==1 && shelf.isNotEmpty()->shelf=""
+            else->root=0
+        }
+    }
+    fun applyOptions(opt:Options) {
+        if(searching) results.reload(scope,s,opt)
+        else {
+            base=opt
+            pages.forEachIndexed { i,f ->
+                val next=opt.copy(sort=i)
+                if(i==pager.currentPage) f.reload(scope,s,next) else f.reset(next)
             }
         }
     }
-}
-
-@Composable fun Library(s:Store) {
-    var tab by remember { mutableIntStateOf(0) }
-    var detail by remember { mutableStateOf<Wall?>(null) }
-    var filter by remember { mutableStateOf(false) }
-    var draft by remember { mutableStateOf("") }
-    val home = remember { Feed(Options(sort=s.defaultSort)) }
-    val results = remember { Feed(Options(sort=4)) }
-    val feed = if(tab==2) results else home
-    val scope = rememberCoroutineScope()
-    fun search(q:String) {
-        draft=q.trim()
-        if(draft.isEmpty()) return
-        detail=null; tab=2; s.record(draft)
-        results.reload(scope,s,results.opt.copy(q=draft))
+    fun resetAuthorization() {
+        detail=null
+        base=base.copy(rating=4)
+        pages.forEachIndexed { i,f-> f.reset(base.copy(sort=i)) }
+        results.reset(results.opt.copy(rating=4))
     }
-    LaunchedEffect(Unit) { home.reload(scope,s) }
-    BackHandler(detail==null && tab!=0) { tab=0 }
-    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val dockVisible = !keyboardVisible && detail == null
+    LaunchedEffect(s.enabled) { if(!s.enabled && (base.rating!=4 || results.opt.rating!=4)) resetAuthorization() }
+    LaunchedEffect(tab,pager.settledPage,base,account,results.opt) {
+        val f=when(tab) { 0->pages[pager.settledPage]; SEARCH->if(!landing)results else null;else->null }
+        if(f!=null && !account && !f.busy && f.error==null && f.rows.isEmpty() && f.next==null && (f.opt.rating==4 || s.access()!=null)) f.reload(scope,s)
+    }
+    BackHandler(detail==null && (tab!=0 || account)) { back() }
+    val keyboardVisible=WindowInsets.ime.getBottom(LocalDensity.current)>0
+    val dockVisible=!keyboardVisible && detail==null && !landing && !account
     val backdrop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && dockVisible) rememberGraphicsLayer() else null
     var backdropOrigin by remember { mutableStateOf(Offset.Zero) }
     val chromeInsets = WindowInsets.navigationBars.union(WindowInsets.mandatorySystemGestures)
@@ -108,62 +134,83 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
             backdrop.record { this@drawWithContent.drawContent() }
             drawLayer(backdrop)
         }
-    val scheme = MaterialTheme.colorScheme
+    val scheme=MaterialTheme.colorScheme
+    val activity=androidx.compose.ui.platform.LocalContext.current as? ComponentActivity
+    SideEffect {
+        activity?.window?.let { window ->
+            val light=!scheme.night && detail==null
+            WindowCompat.getInsetsController(window,window.decorView).apply {
+                isAppearanceLightStatusBars=light; isAppearanceLightNavigationBars=light
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalListEnd provides if (dockVisible) DockHeight + 24.dp else 12.dp) {
+        CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+24.dp else 12.dp) {
             Column(Modifier.fillMaxSize().then(capture).background(scheme.background)
-                .windowInsetsPadding(contentInsets).padding(horizontal=16.dp)) {
-                Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=8.dp)) {
-                    Text(if(tab==0) "岚镜" else tabs[tab],Modifier.weight(1f),fontSize=31.sp,fontWeight=FontWeight.Bold)
-                    if(tab==0 || tab==2) {
-                        if(tab==0 || results.opt.q.isNotEmpty()) IconButton({feed.reload(scope,s)}) { Icon(Icons.Rounded.Refresh,"刷新") }
-                        IconButton({filter=true}) { Icon(Icons.Rounded.Tune,"筛选") }
+                .windowInsetsPadding(contentInsets).padding(start=16.dp,end=16.dp,top=6.dp)) {
+                when {
+                    account -> Settings(s,true,{account=false},::resetAuthorization)
+                    tab==0 -> {
+                        val index=pager.currentPage
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Strip(orders.mapIndexed { i,v-> if(i==3) "$v · ${periods[base.period]}" else v },index,
+                                Modifier.weight(1f),base.period,{applyOptions(base.copy(period=it))},
+                                index+pager.currentPageOffsetFraction) { scope.launch { pager.animateScrollToPage(it) } }
+                            Fold(homeRail){homeRail=!homeRail}
+                        }
+                        AnimatedVisibility(homeRail) { PurityRail(s,base,{account=true},{filter=true},::applyOptions) }
+                        HorizontalPager(state=pager,modifier=Modifier.weight(1f),pageSpacing=12.dp,
+                            verticalAlignment=Alignment.Top) { page ->
+                            val f=pages[page]
+                            FeedGrid(f,s) { if(!pager.isScrollInProgress && page==pager.settledPage) detail=it }
+                        }
                     }
-                }
-                when(tab) {
-                    1 -> Discover(s,::search)
-                    4 -> Settings(s) {
-                        detail=null
-                        results.reset(Options(sort=4)); draft=""
-                        home.reload(scope,s,Options(sort=s.defaultSort))
+                    tab==1 && shelf.isEmpty()-> {
+                        PageHeader("发现")
+                        Discover(s,discoverState,{detail=it}) { title,query ->
+                            shelf=title; collection.reload(scope,s,Options(sort=4,q=query))
+                        }
                     }
+                    tab==1 -> { PageHeader(shelf,::back); FeedGrid(collection,s){detail=it} }
+                    tab==2 -> Favorites(s){detail=it}
+                    tab==3 -> Settings(s,false,{account=true},::resetAuthorization)
+                    landing -> SearchBox(draft,{draft=it},s,::submit,::cancel)
                     else -> {
-                        if(tab==2) SearchBox(draft,{draft=it},s,::search) {
-                            draft=""; results.reset(Options(sort=4))
-                        }
-                        if(tab!=3 && (tab!=2 || results.opt.q.isNotEmpty())) {
-                            Strip(orders,feed.opt.sort) { feed.reload(scope,s,feed.opt.copy(sort=it)) }
-                            if(feed.opt.sort==3) Strip(periods,feed.opt.period) { feed.reload(scope,s,feed.opt.copy(period=it)) }
-                        }
-                        val walls = (if(tab==3) s.favorites else feed.rows).filter { s.visible(it) }
-                        if(tab==3) Text("本机收藏  ·  ${walls.size}",color=MaterialTheme.colorScheme.primary,modifier=Modifier.padding(vertical=12.dp))
-                        if(tab!=2 || results.opt.q.isNotEmpty()) {
-                            Gallery(walls,if(tab==3) null else feed,{feed.load(scope,s)},{detail=it},s)
-                        }
+                        PageHeader("“${results.opt.q}” 的搜索结果",::back) { Fold(searchRail){searchRail=!searchRail} }
+                        AnimatedVisibility(searchRail) { PurityRail(s,results.opt,{account=true},{filter=true},::applyOptions) }
+                        FeedGrid(results,s){detail=it}
                     }
                 }
             }
         }
-        if (dockVisible) GlassDock(tab, { tab = it }, backdrop, backdropOrigin,
-            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(chromeInsets)
-                .padding(start = 14.dp, end = 14.dp, bottom = 7.dp).widthIn(max = 480.dp))
-        if(filter) Filters(feed.opt,s,{filter=false}) {
-            if(tab==2 && draft.isBlank()) results.reset(it.copy(q=""))
-            else if(tab==2) { results.reset(it); search(draft) }
-            else feed.reload(scope,s,it)
-            filter=false
+        if(dockVisible) GlassDock(tab,{ dest ->
+            if(dest==SEARCH) toLanding() else { cancel();root=dest }
+        },backdrop,backdropOrigin,Modifier.align(Alignment.BottomCenter).windowInsetsPadding(chromeInsets)
+            .padding(start=14.dp,end=14.dp,bottom=8.dp).widthIn(max=480.dp))
+        if(filter) Filters(if(searching) results.opt else base.copy(sort=pager.currentPage),searching,{filter=false}) {
+            filter=false; applyOptions(it)
         }
-        detail?.takeIf { s.visible(it) }?.let { key(it.id) { Detail(it,s,{detail=null},::search) } }
-        if (!scheme.night && !keyboardVisible) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .windowInsetsBottomHeight(WindowInsets.navigationBars)
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.Transparent, Ink.copy(alpha = .44f)))))
+        detail?.let { wall ->
+            if(s.visible(wall)) key(wall.id) {
+                Detail(wall,s,{detail=null},::submit,if(searching) ::toLanding else null)
+            } else LaunchedEffect(wall) { detail=null }
         }
     }
 }
 
-@Composable private fun Gallery(walls:List<Wall>,feed:Feed?,more:()->Unit,open:(Wall)->Unit,s:Store) {
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun FeedGrid(feed:Feed,s:Store,open:(Wall)->Unit) {
+    val scope=rememberCoroutineScope()
+    val refresh={feed.reload(scope,s)}
+    PullToRefreshBox(isRefreshing=feed.busy && feed.rows.isEmpty(),onRefresh=refresh,
+        modifier=Modifier.fillMaxSize().semantics {
+            customActions=listOf(CustomAccessibilityAction("刷新") { refresh();true })
+        }) {
+        Gallery(feed.rows.filter { s.visible(it) },feed,{feed.load(scope,s)},open,s)
+    }
+}
+
+@Composable fun Gallery(walls:List<Wall>,feed:Feed?,more:()->Unit,open:(Wall)->Unit,s:Store) {
     val state=feed?.grid ?: rememberLazyStaggeredGridState()
     LazyVerticalStaggeredGrid(StaggeredGridCells.Adaptive(148.dp),state=state,
         contentPadding=PaddingValues(top=10.dp,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -177,11 +224,11 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
         item(span=StaggeredGridItemSpan.FullLine) {
             Box(Modifier.fillMaxWidth().padding(14.dp),contentAlignment=Alignment.Center) {
                 when {
-                    feed?.busy==true -> CircularProgressIndicator()
+                    feed?.busy==true -> if(walls.isNotEmpty()) CircularProgressIndicator() else Spacer(Modifier.height(60.dp))
                     feed?.error!=null -> TextButton(more) { Text("${feed.error} · 重试") }
                     feed?.next!=null -> { LaunchedEffect(feed,feed.next) { more() }; TextButton(more) { Text("加载更多") } }
-                    walls.isEmpty() -> Text(if(feed==null) "还没有收藏，打开壁纸点爱心即可收藏" else "没有符合条件的壁纸")
-                    else -> Text("已经到底了")
+                    walls.isEmpty() -> Text(if(feed==null) "暂无匹配的收藏 · 在详情点爱心收藏" else "没有符合条件的壁纸")
+                    else -> Text(if(feed==null) "没有更多内容了" else "已看到最后一张 · 下拉可刷新")
                 }
             }
         }

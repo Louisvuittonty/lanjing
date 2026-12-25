@@ -28,7 +28,7 @@ jobs:
           import glob, xml.etree.ElementTree as et
           suites = [et.parse(f).getroot() for f in glob.glob('app/build/test-results/testDebugUnitTest/TEST-*.xml')]
           count = sum(int(s.get('tests')) - int(s.get('skipped',0)) for s in suites)
-          assert count >= 5
+          assert count >= 9
           print(f'Unit tests passed: {count}')
           PY
           cd app/build/outputs/apk/debug
@@ -38,9 +38,9 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           badging = Path('/tmp/lanjing-badging.txt').read_text()
-          for expected in ["package: name='io.github.louisvuittonty.lanjing.android.glass' versionCode='2' versionName='1.0.0-b2'", "sdkVersion:'26'", "application-label:'岚镜 · 玻璃版'"]:
+          for expected in ["package: name='io.github.louisvuittonty.lanjing.android.glass3' versionCode='3' versionName='1.0.0-b3'", "sdkVersion:'26'", "application-label:'岚镜 · 3'"]:
               assert expected in badging, expected
-          print('Verified manifest: .glass, 1.0.0-b2 (2), min API 26, 岚镜 · 玻璃版')
+          print('Verified manifest: .glass3, 1.0.0-b3 (3), min API 26, 岚镜 · 3')
           PY
           sha256sum app-debug.apk
       - uses: actions/upload-artifact@v4
