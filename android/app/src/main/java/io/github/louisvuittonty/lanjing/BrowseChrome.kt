@@ -41,7 +41,7 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
     }
     Box(modifier.glass().padding(3.dp).onSizeChanged { width=it.width }.horizontalScroll(scroll)) {
         Box(Modifier.offset { IntOffset(x.roundToInt(),0) }.width(with(density){(end-x).coerceAtLeast(0f).toDp()})
-            .height(40.dp).background(if(c.night) Color(0xff414148) else Color(0xffe8edf5),CircleShape))
+            .height(40.dp).background(if(c.night) Color(0xff414148) else Color(0xffe7eaf0),CircleShape))
         Row(Modifier.selectableGroup()) {
             labels.forEachIndexed { i,label ->
                 val source=remember { MutableInteractionSource() }
@@ -102,7 +102,7 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
             val selected=options.rating and bit!=0 && !locked
             val src=remember { MutableInteractionSource() }
             Row(Modifier.height(40.dp).pressBounce(src).glass()
-                .then(if(selected) Modifier.background(c.primary.copy(.13f)) else Modifier)
+                .then(if(selected) Modifier.background(c.primary.copy(.23f)) else Modifier)
                 .selectable(selected,src,null,role=Role.Checkbox) {
                     if(locked) grant() else {
                         val changed=flip(options.rating,bit)
@@ -110,7 +110,7 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
                     }
                 }.padding(horizontal=15.dp),verticalAlignment=Alignment.CenterVertically) {
                 if(locked) Icon(Icons.Rounded.Lock,"需要授权",Modifier.size(12.dp),c.onSurfaceVariant)
-                Text(label,fontSize=14.sp,fontWeight=FontWeight.SemiBold,color=when {selected->c.primary;locked->c.onSurfaceVariant;else->c.onSurface})
+                Text(label,fontSize=14.sp,fontWeight=FontWeight.SemiBold,color=when {selected->c.onSurface;else->c.onSurfaceVariant})
             }
         }
         Round(Icons.Rounded.FilterList,"筛选方向和类型",click=filter)

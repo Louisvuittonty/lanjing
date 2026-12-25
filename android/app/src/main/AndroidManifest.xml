@@ -4,7 +4,10 @@
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
-    <receiver android:name=".WallpaperWidget" android:exported="false" android:label="岚镜 · 随机壁纸">
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.edits" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/edited_paths" />
+        </provider>
+        <receiver android:name=".WallpaperWidget" android:exported="false" android:label="岚镜 · 随机壁纸">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/wallpaper_widget_info"/>
         </receiver>

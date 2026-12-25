@@ -12,7 +12,7 @@ import androidx.compose.foundation.pager.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.staggeredgrid.*
@@ -27,16 +27,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.core.view.WindowCompat
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
@@ -160,13 +157,13 @@ class MainActivity : ComponentActivity() {
                         }
                         AnimatedVisibility(homeRail) { PurityRail(s,base,{account=true},{filter=true},::applyOptions) }
                         HorizontalPager(state=pager,modifier=Modifier.weight(1f),pageSpacing=12.dp,
+                            flingBehavior=PagerDefaults.flingBehavior(state=pager,snapPositionalThreshold=.22f),
                             verticalAlignment=Alignment.Top) { page ->
                             val f=pages[page]
                             FeedGrid(f,s) { if(!pager.isScrollInProgress && page==pager.settledPage) detail=it }
                         }
                     }
                     tab==1 && shelf.isEmpty()-> {
-                        PageHeader("发现")
                         Discover(s,discoverState,{detail=it}) { title,query ->
                             shelf=title; collection.reload(scope,s,Options(sort=4,q=query))
                         }
@@ -215,8 +212,9 @@ class MainActivity : ComponentActivity() {
     LazyVerticalStaggeredGrid(StaggeredGridCells.Adaptive(148.dp),state=state,
         contentPadding=PaddingValues(top=10.dp,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         items(walls,key={it.id}) { w ->
-            Box(Modifier.fillMaxWidth().aspectRatio(w.ratio.coerceIn(.48f,1.53f)).clip(RoundedCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant).clickable { open(w) }) {
+            val src=remember { MutableInteractionSource() }
+            Box(Modifier.fillMaxWidth().pressBounce(src).aspectRatio(w.ratio.coerceIn(.48f,1.53f)).clip(RoundedCornerShape(22.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant).clickable(src,null,onClickLabel="打开壁纸详情") { open(w) }) {
                 Thumb(w,s)
                 if(s.favorites.any { it.id==w.id }) Icon(Icons.Rounded.Favorite,"已收藏",Modifier.align(Alignment.TopEnd).padding(8.dp).size(29.dp).background(Color.Black.copy(.28f),CircleShape).padding(5.dp),Color.White)
             }

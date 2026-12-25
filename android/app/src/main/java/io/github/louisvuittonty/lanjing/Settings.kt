@@ -76,7 +76,7 @@ import kotlinx.coroutines.*
         task { s.connect(raw); "验证成功，默认为安全内容" }
     }
     LaunchedEffect(Unit) { disk=runCatching { cacheSize(s.context) }.getOrDefault(-1L) }
-    PageHeader(if(account) "Wallhaven" else "设置",if(account) navigate else null)
+    if(account) PageHeader("Wallhaven",navigate)
     if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     if(msg.isNotEmpty()) TextButton({msg=""}) { Text(msg,Modifier.semantics { liveRegion=LiveRegionMode.Polite }) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(top=12.dp,bottom=LocalListEnd.current),verticalArrangement=Arrangement.spacedBy(17.dp)) {
@@ -101,6 +101,7 @@ import kotlinx.coroutines.*
             }
             Inset { Setting(Icons.Rounded.OpenInNew,"前往官网获取密钥"){visit("https://wallhaven.cc/settings/api")} }
         } else {
+            Text("设置",Modifier.semantics {heading()},fontSize=32.sp,fontWeight=FontWeight.Bold)
             Inset {
                 Setting(Icons.Rounded.AccountCircle,"Wallhaven",status,action=navigate)
                 Line(); Setting(Icons.Rounded.VisibilityOff,"敏感内容"){dialog="敏感内容"}

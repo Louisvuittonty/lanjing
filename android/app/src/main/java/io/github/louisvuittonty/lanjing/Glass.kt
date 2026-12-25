@@ -27,7 +27,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 val Ink = Color(0xFF19202B)
@@ -83,7 +82,7 @@ private fun rim(night:Boolean) = Brush.linearGradient(
 
 @Composable fun SoftButton(title:String,modifier:Modifier=Modifier,enabled:Boolean=true,primary:Boolean=false,click:()->Unit) {
     val source=remember { MutableInteractionSource() }; val c=MaterialTheme.colorScheme
-    Box(modifier.heightIn(min=46.dp).pressBounce(source).glass().then(if(primary) Modifier.background(c.primary) else Modifier)
+    Box(modifier.graphicsLayer { alpha=if(enabled)1f else .5f }.heightIn(min=46.dp).pressBounce(source).glass().then(if(primary) Modifier.background(c.primary) else Modifier)
         .clickable(source,null,enabled,role=Role.Button,onClick=click).padding(horizontal=14.dp,vertical=9.dp),contentAlignment=Alignment.Center) {
         Text(title,color=if(primary)c.onPrimary else c.primary,fontWeight=FontWeight.SemiBold)
     }
@@ -116,7 +115,7 @@ private fun rim(night:Boolean) = Brush.linearGradient(
                 drawContent()
             }
         } else Modifier
-    val tint = scheme.surface.copy(alpha = if (backdrop == null) .92f else if (scheme.night) .72f else .48f)
+    val tint = scheme.surface.copy(alpha = if (backdrop == null) .92f else if (scheme.night) .75f else .62f)
     return shadow(11.dp,CircleShape,ambientColor=Ink.copy(.28f),spotColor=Ink.copy(.42f)).clip(CircleShape)
         .then(blur).background(tint).background(Brush.verticalGradient(listOf(Color.White.copy(.16f),Color.Transparent,scheme.surface.copy(.22f))))
         .border(1.15.dp,rim(scheme.night),CircleShape)
