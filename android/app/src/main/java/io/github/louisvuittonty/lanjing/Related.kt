@@ -1,15 +1,15 @@
 package io.github.louisvuittonty.lanjing
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.*
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -23,7 +23,7 @@ internal fun isSimilarSwipe(pinch:Boolean, zoom:Float, travel:Offset, threshold:
 
 // Give otherwise inert glass (including whitespace around its buttons) its own
 // hit target. Do not consume events from interactive descendants.
-internal fun Modifier.relatedHeaderGlass():Modifier {
+@Composable internal fun Modifier.relatedHeaderGlass():Modifier {
     val c=MaterialTheme.colorScheme
     val shape=RoundedCornerShape(28.dp)
     return clip(shape).background(Brush.verticalGradient(listOf(c.surface.copy(.86f),c.surface.copy(.64f),c.surface.copy(.76f))))
