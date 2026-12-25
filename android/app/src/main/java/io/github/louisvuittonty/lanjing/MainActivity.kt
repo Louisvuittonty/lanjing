@@ -73,12 +73,13 @@ class MainActivity : ComponentActivity() {
 // Session state, independent of sort, search query, and asynchronous authorization.
 @Composable internal fun rememberPurityRail() = remember { mutableStateOf(defaultPurityRailExpanded()) }
 internal val SortRowHeight=46.dp
+internal val PageHeaderHeight=50.dp
 internal val LocalGridPadding = compositionLocalOf<PaddingValues?> { null }
 
 internal val MenuTop = 6.dp
 private val GridGap = 10.dp
 
-internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, density:Density, controlsHeight:Dp, hasDock:Boolean) =
+internal fun immersiveGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, density:Density, controlsHeight:Dp, hasDock:Boolean) =
     with(density) {
         PaddingValues(
             top=menuInsets.getTop(this).toDp()+MenuTop+controlsHeight+GridGap,
@@ -163,7 +164,10 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
     var homeControlsHeight by remember { mutableStateOf(SortRowHeight) }
     val density=LocalDensity.current
     val menuInsets=WindowInsets.statusBars.union(WindowInsets.displayCutout)
-    val homeGridPadding=homeGridPadding(menuInsets,chromeInsets,density,homeControlsHeight,dockVisible)
+    var searchControlsHeight by remember { mutableStateOf(PageHeaderHeight) }
+    val showSearchResults=tab==SEARCH && !landing && !account
+    val homeGridPadding=immersiveGridPadding(menuInsets,chromeInsets,density,homeControlsHeight,dockVisible)
+    val searchGridPadding=immersiveGridPadding(menuInsets,chromeInsets,density,searchControlsHeight,dockVisible)
     if(detail==null) SystemBarIcons(!scheme.night)
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().then(capture)) {
@@ -176,6 +180,12 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
                         val f=pages[page]
                         FeedGrid(f,s) { if(!pager.isScrollInProgress && page==pager.settledPage) detail=it }
                     }
+                }
+            }
+            if(showSearchResults && detail==null) {
+                CompositionLocalProvider(LocalGridPadding provides searchGridPadding) {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(menuInsets.only(WindowInsetsSides.Horizontal))
+                        .padding(horizontal=16.dp)) { FeedGrid(results,s){detail=it} }
                 }
             }
             CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+8.dp else 12.dp) {
@@ -198,10 +208,9 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
                     tab==1 -> Favorites(s){detail=it}
                     tab==2 -> Settings(s,false,{account=true},::resetAuthorization)
                     landing -> SearchBox(draft,{draft=it},s,::submit,::cancel)
-                    else -> {
-                        PageHeader("“${results.opt.q}” 的搜索结果",::back) { Fold(searchRail){searchRail=!searchRail} }
+                    else -> Column(Modifier.onSizeChanged { searchControlsHeight=with(density) { it.height.toDp() } }) {
+                        PageHeader("“${results.opt.q}” 的搜索结果",::back,glassTitle=true) { Fold(searchRail){searchRail=!searchRail} }
                         AnimatedVisibility(searchRail) { PurityRail(s,results.opt,{account=true},{filter=true},::applyOptions) }
-                        FeedGrid(results,s){detail=it}
                     }
                 }
                 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.*
@@ -55,18 +56,20 @@ private val suggestions=listOf("video games","black holes","fantasy art","illust
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun SearchBox(q:String,change:(String)->Unit,s:Store,search:(String)->Unit,cancel:()->Unit) {
     val focus=LocalFocusManager.current
+    val keyboard=LocalSoftwareKeyboardController.current
     val field=remember { FocusRequester() }
     val c=MaterialTheme.colorScheme
-    fun go(term:String) { if(term.isNotBlank()){ focus.clearFocus(); search(term) } }
-    LaunchedEffect(Unit){ field.requestFocus() }
-    Column(Modifier.fillMaxSize()) {
+    fun go(term:String) {
+        if(term.isNotBlank()) { keyboard?.hide(); focus.clearFocus(); search(term) }
+    }
+    LaunchedEffect(field) {
+        field.requestFocus()
+        withFrameNanos { }
+        keyboard?.show()
+    }
+    val bottomInsets=WindowInsets.ime.union(WindowInsets.navigationBars).union(WindowInsets.mandatorySystemGestures)
+    Column(Modifier.fillMaxSize().windowInsetsPadding(bottomInsets.only(WindowInsetsSides.Bottom))) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            if(q.isNotBlank()) {
-                Row(Modifier.fillMaxWidth().glass().clickable { go(q) }.padding(15.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Search,null,tint=c.primary)
-                    Text("  搜索 “${q.trim()}”",color=c.primary)
-                }
-            }
             if(s.history.isNotEmpty()) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Text("最近搜索",Modifier.weight(1f),fontSize=22.sp,fontWeight=FontWeight.Bold)
@@ -92,16 +95,16 @@ private val suggestions=listOf("video games","black holes","fantasy art","illust
                 suggestions.forEach { term -> Text(term,Modifier.glass().clickable { go(term) }.padding(horizontal=14.dp,vertical=10.dp),fontWeight=FontWeight.Medium,fontSize=14.sp) }
             }
         }
-        Row(Modifier.padding(vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(9.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(9.dp),verticalAlignment=Alignment.CenterVertically) {
             Row(Modifier.weight(1f).heightIn(min=52.dp).glass(),verticalAlignment=Alignment.CenterVertically) {
-                IconButton({ if(q.isBlank()) field.requestFocus() else go(q) }) { Icon(Icons.Rounded.Search,"搜索") }
+                IconButton({ if(q.isBlank()) { field.requestFocus(); keyboard?.show() } else go(q) }) { Icon(Icons.Rounded.Search,"搜索") }
                 BasicTextField(q,{change(it.take(180))},Modifier.weight(1f).focusRequester(field).semantics { contentDescription="搜索关键词" },singleLine=true,
                     textStyle=MaterialTheme.typography.bodyLarge.copy(color=c.onSurface),cursorBrush=SolidColor(c.primary),
                     keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={go(q)}),
                     decorationBox={inner->Box { if(q.isEmpty()) Text("搜索",color=c.onSurfaceVariant);inner() }})
                 if(q.isNotEmpty()) IconButton({change("");field.requestFocus()}) { Icon(Icons.Rounded.Cancel,"清除关键词",tint=c.onSurfaceVariant) }
             }
-            Round(Icons.Rounded.Close,"取消搜索，返回原标签") { focus.clearFocus();cancel() }
+            Round(Icons.Rounded.Close,"取消搜索，返回原标签") { keyboard?.hide();focus.clearFocus();cancel() }
         }
     }
 }

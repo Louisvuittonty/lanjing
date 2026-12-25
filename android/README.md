@@ -1,6 +1,6 @@
-# 岚镜 Android 1.0.0-b8
+# 岚镜 Android 1.0.0-b9
 
-原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass8` / `versionCode 8` / 岚镜 · 8，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
+原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass9` / `versionCode 9` / 岚镜 · 9，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
 
 ## 按钮和手势对照
 
@@ -49,3 +49,8 @@ Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使�
 
 - Detail capsules now use the existing home toolbar glass gradient, border and theme text colors. The bottom navigation keeps its existing backdrop lens.
 - The home ranking menu and filter sheet, detail info/more panels and confirmations share one themed popup surface. Its opacity applies to the background, not the text, icons or gestures. Detail placement and related-wallpaper scrolling are unchanged.
+
+## b9 immersive search and keyboard
+
+- Search results use the home grid inset policy: the search header is fixed and measured independently, and only scrollable content padding reserves the header and bottom dock. The list draws behind both system bars. Search controls use the shared glass style.
+- The search entry autofocuses, requests the IME and places its single input bar above the greater of the IME and navigation/gesture inset. The redundant blue submit card above history is removed; history, suggestions and keyboard submission are preserved.

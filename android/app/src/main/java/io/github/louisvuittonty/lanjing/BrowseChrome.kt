@@ -117,11 +117,15 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
     }
 }
 
-@Composable fun PageHeader(title:String,back:(()->Unit)?=null,end:@Composable ()->Unit={Spacer(Modifier.size(46.dp))}) {
-    Row(Modifier.fillMaxWidth().heightIn(min=50.dp),verticalAlignment=Alignment.CenterVertically) {
+@Composable fun PageHeader(title:String,back:(()->Unit)?=null,glassTitle:Boolean=false,end:@Composable ()->Unit={Spacer(Modifier.size(46.dp))}) {
+    Row(Modifier.fillMaxWidth().heightIn(min=PageHeaderHeight),verticalAlignment=Alignment.CenterVertically) {
         if(back!=null) Round(Icons.Rounded.ChevronLeft,"返回",click=back) else Spacer(Modifier.size(46.dp))
-        Text(title,Modifier.weight(1f).semantics { heading() },textAlign=androidx.compose.ui.text.style.TextAlign.Center,
-            maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,fontWeight=FontWeight.Bold,fontSize=18.sp)
+        Box(Modifier.weight(1f).padding(horizontal=if(glassTitle) 8.dp else 0.dp),contentAlignment=Alignment.Center) {
+            val titleGlass=if(glassTitle) Modifier.glass().shieldTouches().padding(horizontal=12.dp,vertical=8.dp) else Modifier
+            Text(title,titleGlass.semantics { heading() },color=MaterialTheme.colorScheme.onSurface,
+                textAlign=androidx.compose.ui.text.style.TextAlign.Center,maxLines=1,
+                overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,fontWeight=FontWeight.Bold,fontSize=18.sp)
+        }
         end()
     }
 }
