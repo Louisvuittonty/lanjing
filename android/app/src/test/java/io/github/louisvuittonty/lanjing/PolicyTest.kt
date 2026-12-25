@@ -17,6 +17,10 @@ class PolicyTest {
         assertFalse(shouldBlurThumbnail("nsfw", true))
         assertTrue(shouldBlurThumbnail("sketchy", true))
     }
+    @Test fun restrictedPreviewBlurIsScaledToEightyPercent() {
+        assertTrue(kotlin.math.abs(restrictedPreviewBlurDp() - 24f) < 0.001f)
+        assertTrue(kotlin.math.abs(RestrictedPreviewVeilAlpha - 0.08f) < 0.001f)
+    }
     @Test fun dockRequiresOnlyBottomInsetReservation() {
         assertTrue(listBottomInset(true))
         assertFalse(listBottomInset(false))

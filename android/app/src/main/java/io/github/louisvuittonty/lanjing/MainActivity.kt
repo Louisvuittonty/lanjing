@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +61,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
+private val LocalGridTop = compositionLocalOf { 10.dp }
 
 @Composable fun Library(s:Store) {
     var root by remember { mutableIntStateOf(0) }
@@ -132,7 +135,6 @@ class MainActivity : ComponentActivity() {
     var backdropOrigin by remember { mutableStateOf(Offset.Zero) }
     val chromeInsets = WindowInsets.navigationBars.union(WindowInsets.mandatorySystemGestures)
         .union(WindowInsets.displayCutout).union(WindowInsets.ime)
-    val contentInsets = WindowInsets.safeDrawing.union(chromeInsets)
     val capture = if (backdrop == null) Modifier else Modifier
         .onGloballyPositioned { backdropOrigin = it.positionInRoot() }
         .drawWithContent {
@@ -140,6 +142,10 @@ class MainActivity : ComponentActivity() {
             drawLayer(backdrop)
         }
     val scheme=MaterialTheme.colorScheme
+    var homeControlsHeight by remember { mutableStateOf(0.dp) }
+    val density=LocalDensity.current
+    val statusTop=with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val homeGridTop=statusTop+6.dp+homeControlsHeight+10.dp
     val activity=androidx.compose.ui.platform.LocalContext.current as? ComponentActivity
     SideEffect {
         activity?.window?.let { window ->
@@ -150,25 +156,31 @@ class MainActivity : ComponentActivity() {
         }
     }
     Box(Modifier.fillMaxSize()) {
+        if(tab==0 && !account && detail==null) {
+            CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+24.dp else 12.dp, LocalGridTop provides homeGridTop) {
+                HorizontalPager(state=pager,modifier=Modifier.fillMaxSize(),pageSpacing=12.dp,
+                    flingBehavior=PagerDefaults.flingBehavior(state=pager,snapPositionalThreshold=.22f),
+                    verticalAlignment=Alignment.Top) { page ->
+                    val f=pages[page]
+                    FeedGrid(f,s) { if(!pager.isScrollInProgress && page==pager.settledPage) detail=it }
+                }
+            }
+        }
         CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+24.dp else 12.dp) {
-            Column(Modifier.fillMaxSize().then(capture).background(scheme.background)
-                .padding(start=16.dp,end=16.dp,top=6.dp)) {
+            Column(Modifier.fillMaxSize().then(capture).padding(start=16.dp,end=16.dp,top=6.dp)
+                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
                 when {
                     account -> Settings(s,true,{account=false},::resetAuthorization)
                     tab==0 -> {
                         val index=pager.currentPage
-                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Strip(orders.mapIndexed { i,v-> if(i==3) "$v · ${periods[base.period]}" else v },index,
-                                Modifier.weight(1f),base.period,{applyOptions(base.copy(period=it))},
-                                index+pager.currentPageOffsetFraction) { scope.launch { pager.animateScrollToPage(it) } }
-                            Fold(homeRail){homeRail=!homeRail}
-                        }
-                        AnimatedVisibility(homeRail) { PurityRail(s,base,{account=true},{filter=true},::applyOptions) }
-                        HorizontalPager(state=pager,modifier=Modifier.weight(1f),pageSpacing=12.dp,
-                            flingBehavior=PagerDefaults.flingBehavior(state=pager,snapPositionalThreshold=.22f),
-                            verticalAlignment=Alignment.Top) { page ->
-                            val f=pages[page]
-                            FeedGrid(f,s) { if(!pager.isScrollInProgress && page==pager.settledPage) detail=it }
+                        Column(Modifier.onSizeChanged { homeControlsHeight=with(density) { it.height.toDp() } }) {
+                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Strip(orders.mapIndexed { i,v-> if(i==3) "$v · ${periods[base.period]}" else v },index,
+                                    Modifier.weight(1f),base.period,{applyOptions(base.copy(period=it))},
+                                    index+pager.currentPageOffsetFraction) { scope.launch { pager.animateScrollToPage(it) } }
+                                Fold(homeRail){homeRail=!homeRail}
+                            }
+                            AnimatedVisibility(homeRail) { PurityRail(s,base,{account=true},{filter=true},::applyOptions) }
                         }
                     }
                     tab==1 && shelf.isEmpty()-> {
@@ -218,7 +230,7 @@ class MainActivity : ComponentActivity() {
 @Composable fun Gallery(walls:List<Wall>,feed:Feed?,more:()->Unit,open:(Wall)->Unit,s:Store) {
     val state=feed?.grid ?: rememberLazyStaggeredGridState()
     LazyVerticalStaggeredGrid(StaggeredGridCells.Adaptive(148.dp),state=state,
-        contentPadding=PaddingValues(top=10.dp,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        contentPadding=PaddingValues(top=LocalGridTop.current,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         items(walls,key={it.id}) { w ->
             val src=remember { MutableInteractionSource() }
             Box(Modifier.fillMaxWidth().pressBounce(src).aspectRatio(w.ratio.coerceIn(.48f,1.53f)).clip(RoundedCornerShape(22.dp))

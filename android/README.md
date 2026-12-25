@@ -1,6 +1,6 @@
-# 岚镜 Android 1.0.0-b4
+# 岚镜 Android 1.0.0-b5
 
-原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass4` / `versionCode 4` / 岚镜 · 4，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
+原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass5` / `versionCode 5` / 岚镜 · 5，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
 
 ## 按钮和手势对照
 
@@ -25,3 +25,10 @@ Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使�
 - Restricted (`sketchy` and `nsfw`) cards always load a real image-derived thumbnail through a blur modifier from first composition; clear frames are not shown during loading/recycling. Adult thumbnails become clear only after the existing explicit authorized reveal.
 - Encrypted saved keys are silently verified on cold launch in the background with bounded retries. Previously explicit consent is persisted for the same saved key, never granted to a newly entered key, and is cleared on key deletion/opt-out. Transient verification failures leave the saved key and consent available for retry but do not unlock content.
 - b4 uses `versionCode 4`, `versionName 1.0.0-b4`, and debug suffix `.glass4` for side-by-side installation.
+
+## b5 fixed glass chrome and edge-to-edge masonry
+
+- The top sort/purity controls remain in their original order, width/spacing and safe vertical position beneath status icons; only the home masonry is moved to a full-window sibling layer behind them. No scroll-triggered chrome collapse or repositioning is added.
+- The staggered grid now owns a measured `contentPadding.top`: status-bar inset + the measured top-control stack + 10 dp. This is scroll content padding, not an outer viewport inset, so upward scrolling carries thumbnails visibly beneath the stationary glass menu and into the status-bar region. Menu hit targets stay above the grid; pull-to-refresh, paging, paging state, manual rail fold and bottom-dock inset remain intact.
+- Restricted image previews retain their image-derived blur and local veil. Blur radius changes from 30 dp to 24 dp (0.8×); veil alpha changes from 0.10 to 0.08. This is not card opacity. Public images, authorization and the explicit reveal path are unchanged.
+- b5 uses `versionCode 5`, `versionName 1.0.0-b5`, and debug suffix `.glass5`. CI checks package, version, label, signature, unit tests and APK SHA-256.

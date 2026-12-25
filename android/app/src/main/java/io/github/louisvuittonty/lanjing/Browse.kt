@@ -27,12 +27,11 @@ import kotlinx.coroutines.CancellationException
 @Composable fun Thumb(w:Wall,s:Store) {
     var failed by remember(w.thumb) { mutableStateOf(false) }
     val restricted = shouldBlurThumbnail(w.purity, s.reveal)
-    // Always render an image-derived thumbnail first, but never expose a clear restricted frame.
-    // The blur modifier is present from the first composition, including Coil recycling/loading.
+    // Never expose a clear restricted frame during loading or recycling.
     AsyncImage(model=w.thumb,contentDescription=w.json.optString("resolution"),
-        modifier=Modifier.fillMaxSize().then(if (restricted && !(w.purity=="nsfw" && s.reveal)) Modifier.blur(30.dp) else Modifier),
+        modifier=Modifier.fillMaxSize().then(if (restricted) Modifier.blur(restrictedPreviewBlurDp().dp) else Modifier),
         contentScale=ContentScale.Crop,onError={failed=true},onSuccess={failed=false})
-    if (restricted && !(w.purity=="nsfw" && s.reveal)) Box(Modifier.fillMaxSize().background(Color.White.copy(.10f)))
+    if (restricted) Box(Modifier.fillMaxSize().background(Color.White.copy(RestrictedPreviewVeilAlpha)))
     if(failed) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { Text("预览不可用",fontSize=12.sp) }
 }
 
