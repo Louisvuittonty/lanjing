@@ -1,6 +1,7 @@
 package io.github.louisvuittonty.lanjing
 
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,18 +11,20 @@ class RelatedTest {
         assertFalse(defaultPurityRailExpanded())
     }
 
-    @Test fun upwardSwipeOpensRelatedAtRest() {
-        assertTrue(isSimilarSwipe(false,1f,Offset(0f,-100f),72f))
+    @Test fun relatedCardsPeekAboveGestureArea() {
+        assertEquals(86.dp, relatedPeek(780.dp,24.dp))
+        assertEquals(62.dp, relatedPeek(780.dp,0.dp))
     }
 
-    @Test fun swipeNeedsPredominantlyUpwardTravel() {
-        assertFalse(isSimilarSwipe(false,1f,Offset(100f,-100f),72f))
-        assertFalse(isSimilarSwipe(false,1f,Offset(0f,-72f),72f))
+    @Test fun compactViewportPreservesMostOfThePhoto() {
+        assertEquals(46.dp, relatedPeek(200.dp,48.dp))
     }
 
-    @Test fun zoomAndPinchNeverOpenRelated() {
-        assertFalse(isSimilarSwipe(true,1f,Offset(0f,-180f),72f))
-        assertFalse(isSimilarSwipe(false,1.1f,Offset(0f,-180f),72f))
+    @Test fun relatedProgressTracksDragAndClampsAtTheEnds() {
+        assertEquals(0f, relatedProgress(-20,500),0f)
+        assertEquals(.5f, relatedProgress(250,500),0f)
+        assertEquals(1f, relatedProgress(800,500),0f)
+        assertEquals(0f, relatedProgress(0,0),0f)
     }
 
     @Test fun requestPurityMaskTracksTheSelectedAccessFilter() {

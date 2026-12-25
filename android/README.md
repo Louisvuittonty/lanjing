@@ -1,19 +1,19 @@
-# 岚镜 Android 1.0.0-b6
+# 岚镜 Android 1.0.0-b7
 
-原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass6` / `versionCode 6` / 岚镜 · 6，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
+原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass7` / `versionCode 7` / 岚镜 · 7，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
 
 ## 按钮和手势对照
 
-- `LanjingApp`、`Assets.xcassets/AccentColor` → `MainActivity`、`Glass`：首页 / 发现 / 收藏 / 设置（房子、指南针、爱心、齿轮）和单独的圆形放大镜。滑动底栏选中镜片，松手切换；按压回弹。日/夜强调色按 sRGB 取整 `#0465DD` / `#4DABFF`；雾白底、纯白分组、深色分层。Android 12+ 底栏与详情胶囊使用内容图层局部采样 + BlurEffect；其他控件用高光渐变和半透明层，旧平台回退。系统条、强制手势区、刘海、IME 联合避让，键盘出现不画 Dock；不伪造系统手势条。
+- `LanjingApp`、`Assets.xcassets/AccentColor` → `MainActivity`、`Glass`：首页 / 收藏 / 设置（房子、爱心、齿轮）和单独的圆形放大镜。滑动底栏选中镜片，松手切换；按压回弹。日/夜强调色按 sRGB 取整 `#0465DD` / `#4DABFF`；雾白底、纯白分组、深色分层。Android 12+ 底栏与详情胶囊使用内容图层局部采样 + BlurEffect；其他控件用高光渐变和半透明层，旧平台回退。系统条、强制手势区、刘海、IME 联合避让，键盘出现不画 Dock；不伪造系统手势条。
 - `HomeView`、`HomeSortStrip`、`HomePagingSurface`、`HomeTouchGestures`、`BrowseChrome` → 无大标题，横滚轨依次随机、最新、热门、排行榜 · 最近…、收藏最多、浏览最多；排行选中后再次点开七档周期，默认最近 1 周。左右滑网格分页，选择镜片随动，松手后加载，保留各排序滚动位置；下拉刷新。右侧双箭头仅折叠第二行。安全/敏感/成人可组合，锁标打开账户。`FiltersView` → × 取消、勾应用、方向轨、三类开关至少留一个；保留最低分辨率和顺序，搜索排序收进筛选。
 - `WallpaperSearchView`、`WallpaperCollectionView` → 底部输入框、清词、× 退回原标签、最近 12 条可单删/全清、固定参考词、键盘提交。结果页返回输入页，详情双箭头直达输入页；系统返回逐层处理，键盘可能先关闭。
-- `DiscoverView` → 横向普通预览点按进详情，「查看全部」进独立专题；自然分森林/山峦/海洋/水下世界四个封面进子专题。`FavoritesView` → 本机说明与逐项恢复、点中间标题按编号/分辨率/已有标签搜索、计数、确认后批量保存可见收藏，可取消。
+- 安卓不再提供独立发现页。`FavoritesView` → 本机说明与逐项恢复、点中间标题按编号/分辨率/已有标签搜索、计数、确认后批量保存可见收藏，可取消。
 - `SettingsView`、`APIKeySettingsView` → inset 分组图标行、外观/默认排序/默认缩放菜单、小组件帮助、公共图库诊断、分享项目、官网与反馈、缓存与恢复操作。独立 Wallhaven 页面：验证、复验、替换、删除确认，成人授权另行确认。访客默认安全；密钥仍在本机加密，重启重新验证，授权关闭清除非安全浏览状态。保留原图 512 MiB 缓存、单张 50 MiB 上限与安全随机小组件。
-- `WallpaperDetailView`、`ZoomableImageView` → 全屏；左上返回、搜索快捷返回，中间分辨率/大小，右上信息/更多（屏蔽、转官网举报、分享原站链接、在原站查看）。下方等宽排列适应/填满、顺时针旋转、相似、保存原图、收藏。所有控件按主题显示半透明亮色玻璃与深色字形（收藏爱心可用语义强调色）；轻点隐显，双击放大/复位，双指缩放平移，上滑或点箭头看相似。详情构图不修改下载原图；Android 详情不提供手表预览或编辑器入口。
+- `WallpaperDetailView`、`ZoomableImageView` → 全屏；左上返回、搜索快捷返回和分辨率/大小，右上信息/更多（屏蔽、转官网举报、分享原站链接、在原站查看）。左下竖排适应/填满、顺时针旋转，右下竖排保存原图、收藏。所有控件按主题显示半透明亮色玻璃与深色字形（收藏爱心可用语义强调色）；轻点隐显，双击放大/复位，双指缩放平移，上拉下方露出的相似图片或轻点短横条看相似。详情构图不修改下载原图；Android 详情不提供手表预览或编辑器入口。
 
 ## 差异与验证范围
 
-Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使用 Compose Pager 单页吸附和 22% 阈值，不逐项复制 UIKit 方向判定、速度预测、边缘阻尼；系统返回无 iOS 原生搜索坞交互预览。相似壁纸为独立页，不做连续滚动；不接 iCloud、Watch 配对或主体分割。API 26–28 保存到应用专属外部图片目录，29+ 到 Pictures/Lanjing。不同 ROM 的透明度、小白条、横屏和字号、无障碍、真实 CDN/账户与桌面小组件仍需设备验收。
+Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使用 Compose Pager 单页吸附和 22% 阈值，不逐项复制 UIKit 方向判定、速度预测、边缘阻尼；系统返回无 iOS 原生搜索坞交互预览。不接 iCloud、Watch 配对或主体分割。API 26–28 保存到应用专属外部图片目录，29+ 到 Pictures/Lanjing。不同 ROM 的透明度、小白条、横屏和字号、无障碍、真实 CDN/账户与桌面小组件仍需设备验收。
 
 在 `android` 执行 `gradle --no-daemon assembleDebug testDebugUnitTest`。CI 检查单元测试（含分级、手势阈值、查询编码、榜单、历史与裁剪边界）、APK 签名、包名、版本、标签、最低 API 和 SHA-256。无正式发布。
 
@@ -38,3 +38,9 @@ Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使�
 - Detail actions follow the selected app theme (including explicit override), with bright translucent glass and dark glyphs in light mode; favorite may retain its semantic heart tint. System status/navigation icon flags follow the foreground theme. The two detail actions now share one balanced bottom row with related/save/favorite; zoom, rotate, original save, favorite, share, info, report, block, and gestures remain. Android-only watch preview and image editor, including its launcher provider/path and source, are removed; unrelated iOS assets are untouched.
 - Similar wallpapers reuse `FeedGrid`/`Gallery`, their real access filter and pagination. A same-frame measured fixed header contributes its height to staggered-grid scroll padding, so the first cards begin below it and scroll behind it/status icons. The body extends edge-to-edge; only horizontal safe gutters are fixed, and the final row retains safe gesture-area clearance. Header/system-bar ramps stay translucent; inner related details and BackHandler remain nested.
 - CI adds rail default and related-swipe/zoom/pinch/axis regressions, and verifies the `.glass6` debug APK, `versionCode 6`, `1.0.0-b6`, label and API 26.
+
+## b7 详情内嵌相似图
+
+- 移除发现导航与专题页，保留底栏滑选及独立搜索。
+- 固定的详情玻璃按钮按参考调整：左上返回与图片尺寸、右上信息与更多、左下构图/旋转、右下保存/收藏。
+- 双列相似图在同一个滚动区域里先露出顶部，拖动时连续穿过固定顶部控件；短横条可轻点展开，下拉或返回可回到照片。

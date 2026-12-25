@@ -11,6 +11,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -62,11 +64,17 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
     var attempt by remember { mutableIntStateOf(0) }
     val related=remember { Feed(Options(q="like:${w.id}",sort=4,rating=bitFor(w.purity))) }
     var nested by remember { mutableStateOf<Wall?>(null) }
+    val grid=rememberLazyStaggeredGridState()
     fun reset(){ zoom=1f;pan=Offset.Zero }
-    fun similar(){
-        panel="相似壁纸"
-        if(related.rows.isEmpty() && !related.busy) related.reload(scope,s)
+    fun back() {
+        when {
+            panel.isNotEmpty() -> panel=""
+            !chrome -> chrome=true
+            grid.firstVisibleItemIndex!=0 || grid.firstVisibleItemScrollOffset>0 -> { scope.launch { grid.animateScrollToItem(0) }; Unit }
+            else -> close()
+        }
     }
+    LaunchedEffect(w.id) { if(related.rows.isEmpty() && related.error==null && !related.busy) related.reload(scope,s) }
     fun message(msg:String)=Toast.makeText(context,msg,Toast.LENGTH_SHORT).show()
     val link="https://wallhaven.cc/w/${w.id}"
     fun send(intent:Intent) { runCatching { context.startActivity(intent) }.onFailure { message("没有可用的应用") } }
@@ -81,7 +89,7 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
             finally {saving=false}
         }
     }
-    BackHandler { when { panel!=""->panel="";!chrome->chrome=true;else->close() } }
+    BackHandler(enabled=nested==null) { back() }
     LaunchedEffect(attempt) {
         loading=true;error=false
         try { current=fetchDetail(w,s.access()) }
@@ -94,18 +102,12 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
         try { photo=original(s.context,w) }
         catch(e:CancellationException){throw e} catch(_:Exception){failed=true}
     }
-    if(panel=="相似壁纸") {
-        val item=nested
-        if(item!=null && s.visible(item)) {
-            key(item.id) { Detail(item,s,{nested=null},search,toSearch) }
-        } else {
-            if(item!=null) LaunchedEffect(item) { nested=null }
-            RelatedSurface(back={panel=""}) {
-                FeedGrid(related,s) { if(s.visible(it)) nested=it }
-            }
-        }
+    val child=nested
+    if(child!=null && s.visible(child)) {
+        key(child.id) { Detail(child,s,{nested=null},search,toSearch) }
         return
     }
+    if(child!=null) LaunchedEffect(child) { nested=null }
     val scheme=MaterialTheme.colorScheme
     SystemBarIcons(!scheme.night && chrome)
     val layer=if(Build.VERSION.SDK_INT>=31) rememberGraphicsLayer() else null
@@ -115,9 +117,21 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
     val favorite=s.favorites.any { it.id==w.id }
     MaterialTheme(colorScheme=scheme.copy(primary=scheme.onSurface)) {
         CompositionLocalProvider(backdropPhoto provides layer,LocalContentColor provides scheme.onSurface) {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
-                Box(Modifier.fillMaxSize().then(capture).clipToBounds().background(Color.Black)
-                    .semantics { onClick("切换控件显示"){chrome=!chrome;true} }
+            val density=LocalDensity.current
+            val safe=safeChrome()
+            val bottomInset=with(density){ safe.getBottom(this).toDp() }
+            val topInset=with(density){ safe.getTop(this).toDp() }
+            BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+                val viewport=maxHeight
+                val peek=relatedPeek(viewport,bottomInset)
+                val travel=(viewport-peek-4.dp).coerceAtLeast(1.dp)
+                val reveal=(travel-topInset-64.dp).coerceAtLeast(1.dp)
+                val travelPx=with(density){reveal.roundToPx()}
+                val progress by remember(grid,travelPx) { derivedStateOf {
+                    if(grid.firstVisibleItemIndex>0) 1f else relatedProgress(grid.firstVisibleItemScrollOffset,travelPx)
+                } }
+                val showPhotoActions=chrome && progress<.26f
+                val previewGestures=Modifier.semantics { onClick("切换控件显示"){chrome=!chrome;true} }
                     .pointerInput(Unit) {
                         detectTapGestures(onTap={chrome=!chrome},onDoubleTap={pt ->
                             if(zoom>1f)reset() else { zoom=2f;pan=Offset(size.width/2f,size.height/2f)-pt }
@@ -125,13 +139,10 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
                     }.pointerInput(Unit) {
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed=false)
-                            var travel=Offset.Zero;var pinch=false
                             do {
                                 val event=awaitPointerEvent()
                                 val delta=event.calculatePan()
-                                if(event.changes.size>1) pinch=true
-                                travel+=delta
-                                if(pinch || travel.getDistance()>viewConfiguration.touchSlop) {
+                                if(event.changes.count { it.pressed }>1 || zoom>1f) {
                                     event.changes.forEach { it.consume() }
                                     zoom=(zoom*event.calculateZoom()).coerceIn(1f,6f)
                                     if(zoom>1f) {
@@ -140,46 +151,59 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
                                     } else pan=Offset.Zero
                                 }
                             } while(event.changes.any { it.pressed })
-                            if(isSimilarSwipe(pinch,zoom,travel,72.dp.toPx())) similar()
                         }
-                    }) {
-                    BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
-                        val odd=turns%2==1
+                    }
+                Box(Modifier.fillMaxSize().then(capture).clipToBounds().background(Color.Black)) {
+                    val odd=turns%2==1
+                    Box(Modifier.fillMaxSize().blur(if(chrome) 19.dp*progress else 0.dp),contentAlignment=Alignment.Center) {
                         AsyncImage(photo ?: w.thumb,"壁纸 ${w.id}",Modifier.requiredSize(if(odd)maxHeight else maxWidth,if(odd)maxWidth else maxHeight)
                             .graphicsLayer {rotationZ=90f*turns;scaleX=zoom;scaleY=zoom;translationX=pan.x;translationY=pan.y},
                             contentScale=if(fit)ContentScale.Fit else ContentScale.Crop)
                     }
+                    if(chrome) Box(Modifier.fillMaxSize().background(Color.Black.copy(.25f*progress)))
                 }
-                if(photo==null) {
+                if(chrome) {
+                    RelatedGallery(related,s,grid,zoom==1f && panel.isEmpty(),(viewport-peek-4.dp).coerceAtLeast(0.dp),viewport,bottomInset,
+                        preview={
+                            Box(Modifier.fillMaxSize().then(previewGestures))
+                            if(progress<.55f) RelatedHandle(open={
+                                reset()
+                                scope.launch { grid.animateScrollToItem(0,travelPx) }
+                            },modifier=Modifier.align(Alignment.BottomCenter))
+                        },open={nested=it},retry={related.reload(scope,s)})
+                } else Box(Modifier.fillMaxSize().then(previewGestures))
+                if(photo==null && progress<.25f) {
                     if(failed)SoftButton("重试载入原图",Modifier.align(Alignment.Center)){attempt++}
                     else CircularProgressIndicator(Modifier.align(Alignment.Center),color=Color.White)
                 }
                 androidx.compose.animation.AnimatedVisibility(chrome,enter=fadeIn(),exit=fadeOut()) {
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to scheme.background.copy(.74f),.18f to Color.Transparent,.8f to Color.Transparent,1f to scheme.background.copy(.60f)))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to scheme.background.copy(.74f),.18f to Color.Transparent))
                         .windowInsetsPadding(safeChrome()).padding(horizontal=13.dp,vertical=8.dp)) {
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.frost()){Action(Icons.Rounded.ChevronLeft,"返回",click=close)}
+                            Box(Modifier.frost()){Action(Icons.Rounded.ChevronLeft,"返回",click=::back)}
                             if(toSearch!=null) Box(Modifier.frost()){Action(Icons.Rounded.KeyboardDoubleArrowLeft,"直接返回搜索页",click=toSearch)}
-                            Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
+                            Box {
                                 Column(Modifier.frost().shieldTouches().padding(horizontal=13.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                                     Text(current.json.optString("resolution"),fontSize=14.sp,lineHeight=19.sp,maxLines=1,fontWeight=FontWeight.SemiBold)
                                     val bytes=current.json.optLong("file_size")
                                     Text(if(bytes>0) "%.2f MB".format(bytes/1048576.0) else "大小未知",fontSize=11.sp,lineHeight=16.sp,maxLines=1)
                                 }
                             }
+                            Spacer(Modifier.weight(1f))
                             Row(Modifier.frost()) {
                                 Action(Icons.Rounded.Info,"壁纸信息"){panel="壁纸信息"}
                                 Action(Icons.Rounded.MoreHoriz,"更多操作"){panel="更多操作"}
                             }
                         }
-                        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                            horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                            Row(Modifier.frost()) {
+                        if(showPhotoActions) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .padding(bottom=(peek-bottomInset+10.dp).coerceAtLeast(8.dp))
+                            .graphicsLayer { alpha=1f-(progress/.26f).coerceIn(0f,1f) },
+                            horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.Bottom) {
+                            Column(Modifier.frost()) {
                                 Action(if(fit) Icons.Rounded.OpenInFull else Icons.Rounded.CloseFullscreen,"切换预览构图"){fit=!fit;reset()}
                                 Action(Icons.Rounded.RotateRight,"旋转"){turns=(turns+1)%4;reset()}
                             }
-                            Box(Modifier.frost()) { Action(Icons.Rounded.KeyboardArrowUp,"上滑查看相似壁纸",click=::similar) }
-                            Row(Modifier.frost()) {
+                            Column(Modifier.frost()) {
                                 Action(Icons.Rounded.SaveAlt,if(saving)"保存中" else "保存原图",!saving,click=::save)
                                 Action(if(favorite)Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,if(favorite)"取消收藏" else "收藏",
                                     tint=if(favorite)Color(0xffff4276) else scheme.onSurface){s.toggle(current)}

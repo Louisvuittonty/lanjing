@@ -66,7 +66,6 @@ class Store(val context:Context) {
     var favorites by mutableStateOf(array("favorites").let { a ->
         (0 until a.length()).mapNotNull { runCatching { Wall(a.getJSONObject(it)) }.getOrNull() }.distinctBy { it.id }
     })
-    val shelves=mutableStateMapOf<String,List<Wall>>()
     var verified by mutableStateOf(false); private set
     // Consent is explicit and scoped to the encrypted key; it survives process death.
     var enabled by mutableStateOf(p.getBoolean("consent",false))

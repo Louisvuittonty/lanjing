@@ -121,25 +121,25 @@ private fun rim(night:Boolean) = Brush.linearGradient(
         .border(1.15.dp,rim(scheme.night),CircleShape)
 }
 
-val tabs = listOf("首页","发现","收藏","设置")
-private val icons = listOf(Icons.Rounded.Home, Icons.Rounded.Explore, Icons.Rounded.Favorite, Icons.Rounded.Settings)
-const val SEARCH=4
+private val tabs = listOf("首页","收藏","设置")
+private val icons = listOf(Icons.Rounded.Home, Icons.Rounded.Favorite, Icons.Rounded.Settings)
+const val SEARCH=3
 
 @Composable fun GlassDock(selected:Int,select:(Int)->Unit,backdrop:GraphicsLayer?,backdropOrigin:Offset,modifier:Modifier) {
     val c=MaterialTheme.colorScheme
     val choose by rememberUpdatedState(select)
     var drag by remember { mutableStateOf<Float?>(null) }
-    val position by animateFloatAsState(drag ?: selected.coerceIn(0,3).toFloat(),spring(.76f,520f),label="dock")
+    val position by animateFloatAsState(drag ?: selected.coerceIn(tabs.indices).toFloat(),spring(.76f,520f),label="dock")
     val scale by animateFloatAsState(if(drag!=null)1.09f else 1f,spring(.54f,420f),label="lift")
     Row(modifier.fillMaxWidth().height(DockHeight),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().lens(backdrop,backdropOrigin).padding(5.dp)
             .pointerInput(Unit) {
-                fun track(x:Float) { drag=(4f*x/size.width-.5f).coerceIn(0f,3f) }
+                fun track(x:Float) { drag=(tabs.size*x/size.width-.5f).coerceIn(0f,tabs.lastIndex.toFloat()) }
                 detectDragGestures(onDragStart={track(it.x)},onDragCancel={drag=null},onDragEnd={
                     drag?.let { choose(it.roundToInt()) }; drag=null
                 }) { change,_ -> change.consume(); track(change.position.x) }
             }) {
-            val slot=maxWidth/4
+            val slot=maxWidth/tabs.size
             if(selected!=SEARCH || drag!=null) Box(Modifier.width(slot).fillMaxHeight()
                 .offset { IntOffset((position*slot.toPx()).roundToInt(),0) }
                 .graphicsLayer { scaleX=scale;scaleY=scale }

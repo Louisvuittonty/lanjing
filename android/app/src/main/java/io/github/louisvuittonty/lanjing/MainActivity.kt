@@ -90,7 +90,6 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
     var root by remember { mutableIntStateOf(0) }
     var searching by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
-    var shelf by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf<Wall?>(null) }
     var filter by remember { mutableStateOf(false) }
     var account by remember { mutableStateOf(false) }
@@ -109,8 +108,6 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
     var base by remember { mutableStateOf(Options(sort=s.defaultSort,period=2)) }
     val pages=remember { List(orders.size) { Feed(base.copy(sort=it)) } }
     val results=remember { Feed(Options(sort=4,period=2)) }
-    val collection=remember { Feed(Options(sort=4)) }
-    val discoverState=rememberLazyListState()
     val landing=searching && results.opt.q.isEmpty()
     val tab=if(searching) SEARCH else root
     fun submit(raw:String) {
@@ -125,7 +122,6 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
             account->account=false
             searching && !landing->toLanding()
             searching->cancel()
-            root==1 && shelf.isNotEmpty()->shelf=""
             else->root=0
         }
     }
@@ -199,14 +195,8 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
                             AnimatedVisibility(homeRail) { PurityRail(s,base,{account=true},{filter=true},::applyOptions) }
                         }
                     }
-                    tab==1 && shelf.isEmpty()-> {
-                        Discover(s,discoverState,{detail=it}) { title,query ->
-                            shelf=title; collection.reload(scope,s,Options(sort=4,q=query))
-                        }
-                    }
-                    tab==1 -> { PageHeader(shelf,::back); FeedGrid(collection,s){detail=it} }
-                    tab==2 -> Favorites(s){detail=it}
-                    tab==3 -> Settings(s,false,{account=true},::resetAuthorization)
+                    tab==1 -> Favorites(s){detail=it}
+                    tab==2 -> Settings(s,false,{account=true},::resetAuthorization)
                     landing -> SearchBox(draft,{draft=it},s,::submit,::cancel)
                     else -> {
                         PageHeader("“${results.opt.q}” 的搜索结果",::back) { Fold(searchRail){searchRail=!searchRail} }
