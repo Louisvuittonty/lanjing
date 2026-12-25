@@ -89,7 +89,7 @@ private fun rim(night:Boolean) = Brush.linearGradient(
 }
 
 // Sample only the local slice (+ blur margin), never the chrome itself.
-@Composable fun Modifier.lens(backdrop:GraphicsLayer?,backdropOrigin:Offset):Modifier {
+@Composable fun Modifier.lens(backdrop:GraphicsLayer?,backdropOrigin:Offset,lightAlpha:Float=.62f):Modifier {
     val scheme = MaterialTheme.colorScheme
     val blurred = if (backdrop != null) rememberGraphicsLayer() else null
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -115,7 +115,7 @@ private fun rim(night:Boolean) = Brush.linearGradient(
                 drawContent()
             }
         } else Modifier
-    val tint = scheme.surface.copy(alpha = if (backdrop == null) .92f else if (scheme.night) .75f else .62f)
+    val tint = scheme.surface.copy(alpha = if (backdrop == null) .92f else if (scheme.night) .75f else lightAlpha)
     return shadow(11.dp,CircleShape,ambientColor=Ink.copy(.28f),spotColor=Ink.copy(.42f)).clip(CircleShape)
         .then(blur).background(tint).background(Brush.verticalGradient(listOf(Color.White.copy(.16f),Color.Transparent,scheme.surface.copy(.22f))))
         .border(1.15.dp,rim(scheme.night),CircleShape)

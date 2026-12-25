@@ -1,6 +1,6 @@
-# 岚镜 Android 1.0.0-b5
+# 岚镜 Android 1.0.0-b6
 
-原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass5` / `versionCode 5` / 岚镜 · 5，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
+原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass6` / `versionCode 6` / 岚镜 · 6，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
 
 ## 按钮和手势对照
 
@@ -9,14 +9,13 @@
 - `WallpaperSearchView`、`WallpaperCollectionView` → 底部输入框、清词、× 退回原标签、最近 12 条可单删/全清、固定参考词、键盘提交。结果页返回输入页，详情双箭头直达输入页；系统返回逐层处理，键盘可能先关闭。
 - `DiscoverView` → 横向普通预览点按进详情，「查看全部」进独立专题；自然分森林/山峦/海洋/水下世界四个封面进子专题。`FavoritesView` → 本机说明与逐项恢复、点中间标题按编号/分辨率/已有标签搜索、计数、确认后批量保存可见收藏，可取消。
 - `SettingsView`、`APIKeySettingsView` → inset 分组图标行、外观/默认排序/默认缩放菜单、小组件帮助、公共图库诊断、分享项目、官网与反馈、缓存与恢复操作。独立 Wallhaven 页面：验证、复验、替换、删除确认，成人授权另行确认。访客默认安全；密钥仍在本机加密，重启重新验证，授权关闭清除非安全浏览状态。保留原图 512 MiB 缓存、单张 50 MiB 上限与安全随机小组件。
-- `WallpaperDetailView`、`ZoomableImageView` → 全屏；左上返回、搜索快捷返回，中间分辨率/大小，右上信息/更多（屏蔽、转官网举报、分享原站链接、在原站查看）。左下表盘、适应/填满、顺时针旋转，右下编辑、保存原图、收藏。轻点隐显，双击放大/复位，双指缩放平移，上滑或点上箭头看相似。详情构图不修改下载原图。
-- `WallpaperEditor`、`WatchPreview` → 关闭、分享编辑图、另存；原始/屏幕/手表/方形，拖动捏合、双击复位；裁剪/滤镜/旋转/翻转/时钟/重置，曝光与饱和度。396:484 圆角时钟预览，时间与边框不写入 JPEG。分享仅给选定接收方临时只读 URI；文件在专用缓存中，后续导出清理超过一天的临时文件。
+- `WallpaperDetailView`、`ZoomableImageView` → 全屏；左上返回、搜索快捷返回，中间分辨率/大小，右上信息/更多（屏蔽、转官网举报、分享原站链接、在原站查看）。下方等宽排列适应/填满、顺时针旋转、相似、保存原图、收藏。所有控件按主题显示半透明亮色玻璃与深色字形（收藏爱心可用语义强调色）；轻点隐显，双击放大/复位，双指缩放平移，上滑或点箭头看相似。详情构图不修改下载原图；Android 详情不提供手表预览或编辑器入口。
 
 ## 差异与验证范围
 
-Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使用 Compose Pager 单页吸附和 22% 阈值，不逐项复制 UIKit 方向判定、速度预测、边缘阻尼；系统返回无 iOS 原生搜索坞交互预览。相似壁纸为独立页，不做连续滚动；不接 iCloud、Watch 配对或主体分割，滤镜为矩阵近似。编辑按内存限制采样，不承诺像素级原尺寸导出。API 26–28 保存到应用专属外部图片目录，29+ 到 Pictures/Lanjing。不同 ROM 的透明度、小白条、横屏和字号、无障碍、真实 CDN/账户、导出与桌面小组件仍需设备验收。
+Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使用 Compose Pager 单页吸附和 22% 阈值，不逐项复制 UIKit 方向判定、速度预测、边缘阻尼；系统返回无 iOS 原生搜索坞交互预览。相似壁纸为独立页，不做连续滚动；不接 iCloud、Watch 配对或主体分割。API 26–28 保存到应用专属外部图片目录，29+ 到 Pictures/Lanjing。不同 ROM 的透明度、小白条、横屏和字号、无障碍、真实 CDN/账户与桌面小组件仍需设备验收。
 
-在 `android` 执行 `gradle --no-daemon assembleDebug testDebugUnitTest`。CI 检查 12 项单元测试（含分级位、查询编码、榜单、历史与裁剪边界）、APK 签名、包名、版本、标签、最低 API 和 SHA-256。无正式发布。
+在 `android` 执行 `gradle --no-daemon assembleDebug testDebugUnitTest`。CI 检查单元测试（含分级、手势阈值、查询编码、榜单、历史与裁剪边界）、APK 签名、包名、版本、标签、最低 API 和 SHA-256。无正式发布。
 
 ## b4 glass/inset and account behavior
 
@@ -32,3 +31,10 @@ Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使�
 - The home pager stays edge-to-edge vertically, with only 16 dp horizontal gutters. Its staggered grid owns the top content padding (max of status/cutout inset + the existing menu top offset + measured controls + 10 dp gap), so scrolling carries thumbnails under the stationary menu and into the status-bar region. The single graphics-layer capture wraps the pager and menu together; the dock and filter/detail overlays remain outside it. Bottom content padding uses the maximum navigation/gesture/cutout inset plus the dock footprint, without double-counting. Pager and per-sort scroll state remain in place when opening details; pull-to-refresh feedback is positioned below the menu.
 - Restricted image previews keep the local veil and the 0.8-scaled 24 dp blur with 0.08 veil alpha. Android 12+ uses Compose blur; Android 8–11 uses the existing Coil 3 CPU transformation with hardware bitmaps disabled for those restricted requests only. The image painter is recreated when wallpaper id or restricted status changes. Public images, authorization and the explicit reveal path are unchanged.
 - b5 uses `versionCode 5`, `versionName 1.0.0-b5`, and debug suffix `.glass5`. CI checks package, version, label, signature, unit tests and APK SHA-256.
+
+## b6 collapsed safety rail, themed detail and related masonry
+
+- Home and search sensitivity/adult rails start collapsed on cold start. Each rail owns independent composition state, so sort paging, recomposition, access restore and detail return do not reset an explicit toggle. The measured initial sort-row height is available before the first frame; home keeps its original menu offset and 10 dp grid gap.
+- Detail actions follow the selected app theme (including explicit override), with bright translucent glass and dark glyphs in light mode; favorite may retain its semantic heart tint. System status/navigation icon flags follow the foreground theme. The two detail actions now share one balanced bottom row with related/save/favorite; zoom, rotate, original save, favorite, share, info, report, block, and gestures remain. Android-only watch preview and image editor, including its launcher provider/path and source, are removed; unrelated iOS assets are untouched.
+- Similar wallpapers reuse `FeedGrid`/`Gallery`, their real access filter and pagination. A same-frame measured fixed header contributes its height to staggered-grid scroll padding, so the first cards begin below it and scroll behind it/status icons. The body extends edge-to-edge; only horizontal safe gutters are fixed, and the final row retains safe gesture-area clearance. Header/system-bar ramps stay translucent; inner related details and BackHandler remain nested.
+- CI adds rail default and related-swipe/zoom/pinch/axis regressions, and verifies the `.glass6` debug APK, `versionCode 6`, `1.0.0-b6`, label and API 26.

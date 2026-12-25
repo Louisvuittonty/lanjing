@@ -138,7 +138,7 @@ import kotlinx.coroutines.*
             "恢复屏蔽"->"恢复显示已屏蔽的壁纸，仍受当前授权限制。"
             "小组件"->"长按桌面，选择小组件 → 岚镜 · 随机壁纸。点刷新图标换图，只使用安全图库。"
             "敏感内容"->"默认安全（SFW）。敏感（Sketchy）可能不宜公开查看；成人（NSFW）限合法成年人。先在 Wallhaven 验证密钥并确认授权。分级来自社区，可能有误，可在详情中屏蔽。"
-            else->"岚镜是独立的第三方客户端，作品权利归原作者。轻点壁纸隐藏控件，双击或捏合缩放，上滑查看相似壁纸。保存下载原图，编辑器另存新图。请勿在反馈中提供密钥。"
+            else->"岚镜是独立的第三方客户端，作品权利归原作者。轻点壁纸隐藏控件，双击或捏合缩放，上滑查看相似壁纸。保存的是原图。请勿在反馈中提供密钥。"
         }
         val confirm=dialog in listOf("删除密钥","内容授权","清除原图缓存","恢复屏蔽")
         AlertDialog(onDismissRequest={dialog=""},title={Text(dialog)},text={Text(description)},containerColor=c.surface,

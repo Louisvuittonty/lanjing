@@ -76,7 +76,7 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
 @Composable fun Fold(expanded:Boolean,toggle:()->Unit) {
     val color=MaterialTheme.colorScheme.onSurface
     val source=remember { MutableInteractionSource() }
-    Box(Modifier.size(46.dp).pressBounce(source).glass().clickable(source,null,role=Role.Button,onClick=toggle)
+    Box(Modifier.size(SortRowHeight).pressBounce(source).glass().clickable(source,null,role=Role.Button,onClick=toggle)
         .semantics { contentDescription=if(expanded)"收起内容分级" else "展开内容分级" },contentAlignment=Alignment.Center) {
         Canvas(Modifier.size(19.dp,26.dp)) {
             val x=center.x; val y=center.y

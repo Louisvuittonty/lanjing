@@ -50,12 +50,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             val store = remember { Store(applicationContext) }
             val dark = when(store.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
-            SideEffect {
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
-                }
-            }
             MaterialTheme(colorScheme = glassScheme(dark)) {
                 Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) { Library(store) }
             }
@@ -64,9 +58,24 @@ class MainActivity : ComponentActivity() {
 }
 
 
-private val LocalHomeGridPadding = compositionLocalOf<PaddingValues?> { null }
+// Only the foreground screen owns the window flags, including nested details.
+@Composable internal fun SystemBarIcons(darkIcons:Boolean) {
+    val view=androidx.compose.ui.platform.LocalView.current
+    val activity=androidx.compose.ui.platform.LocalContext.current as? ComponentActivity ?: return
+    SideEffect {
+        WindowCompat.getInsetsController(activity.window,view).apply {
+            isAppearanceLightStatusBars=darkIcons
+            isAppearanceLightNavigationBars=darkIcons
+        }
+    }
+}
 
-private val MenuTop = 6.dp
+// Session state, independent of sort, search query, and asynchronous authorization.
+@Composable internal fun rememberPurityRail() = remember { mutableStateOf(defaultPurityRailExpanded()) }
+internal val SortRowHeight=46.dp
+internal val LocalGridPadding = compositionLocalOf<PaddingValues?> { null }
+
+internal val MenuTop = 6.dp
 private val GridGap = 10.dp
 
 internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, density:Density, controlsHeight:Dp, hasDock:Boolean) =
@@ -85,8 +94,8 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
     var detail by remember { mutableStateOf<Wall?>(null) }
     var filter by remember { mutableStateOf(false) }
     var account by remember { mutableStateOf(false) }
-    var homeRail by remember { mutableStateOf(true) }
-    var searchRail by remember { mutableStateOf(true) }
+    var homeRail by rememberPurityRail()
+    var searchRail by rememberPurityRail()
     val scope=rememberCoroutineScope()
     // Cold-launch restore is silent, key stays in EncryptedSharedPreferences, and consent is not auto-granted.
     LaunchedEffect(Unit) {
@@ -155,24 +164,16 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
             drawLayer(backdrop)
         }
     val scheme=MaterialTheme.colorScheme
-    var homeControlsHeight by remember { mutableStateOf(0.dp) }
+    var homeControlsHeight by remember { mutableStateOf(SortRowHeight) }
     val density=LocalDensity.current
     val menuInsets=WindowInsets.statusBars.union(WindowInsets.displayCutout)
     val homeGridPadding=homeGridPadding(menuInsets,chromeInsets,density,homeControlsHeight,dockVisible)
-    val activity=androidx.compose.ui.platform.LocalContext.current as? ComponentActivity
-    SideEffect {
-        activity?.window?.let { window ->
-            val light=!scheme.night && detail==null
-            WindowCompat.getInsetsController(window,window.decorView).apply {
-                isAppearanceLightStatusBars=light; isAppearanceLightNavigationBars=light
-            }
-        }
-    }
+    if(detail==null) SystemBarIcons(!scheme.night)
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().then(capture)) {
             if(tab==0 && !account && detail==null) {
                 CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+8.dp else 12.dp,
-                    LocalHomeGridPadding provides homeGridPadding) {
+                    LocalGridPadding provides homeGridPadding) {
                     HorizontalPager(state=pager,modifier=Modifier.fillMaxSize().padding(horizontal=16.dp),pageSpacing=12.dp,
                         flingBehavior=PagerDefaults.flingBehavior(state=pager,snapPositionalThreshold=.22f),
                         verticalAlignment=Alignment.Top) { page ->
@@ -182,7 +183,7 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
                 }
             }
             CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+8.dp else 12.dp) {
-                Column(Modifier.fillMaxSize().padding(start=16.dp,end=16.dp,top=6.dp)
+                Column(Modifier.fillMaxSize().padding(start=16.dp,end=16.dp,top=MenuTop)
                     .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
                 when {
                     account -> Settings(s,true,{account=false},::resetAuthorization)
@@ -242,7 +243,7 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
             customActions=listOf(CustomAccessibilityAction("刷新") { refresh();true })
         },indicator={
             PullToRefreshDefaults.Indicator(state=pullState,isRefreshing=refreshing,
-                modifier=Modifier.align(Alignment.TopCenter).padding(top=LocalHomeGridPadding.current?.calculateTopPadding() ?: 10.dp))
+                modifier=Modifier.align(Alignment.TopCenter).padding(top=LocalGridPadding.current?.calculateTopPadding() ?: 10.dp))
         }) {
         Gallery(feed.rows.filter { s.visible(it) },feed,{feed.load(scope,s)},open,s)
     }
@@ -251,7 +252,7 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
 @Composable fun Gallery(walls:List<Wall>,feed:Feed?,more:()->Unit,open:(Wall)->Unit,s:Store) {
     val state=feed?.grid ?: rememberLazyStaggeredGridState()
     LazyVerticalStaggeredGrid(StaggeredGridCells.Adaptive(148.dp),state=state,
-        contentPadding=LocalHomeGridPadding.current ?: PaddingValues(top=10.dp,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        contentPadding=LocalGridPadding.current ?: PaddingValues(top=10.dp,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         items(walls,key={it.id}) { w ->
             val src=remember { MutableInteractionSource() }
             Box(Modifier.fillMaxWidth().pressBounce(src).aspectRatio(w.ratio.coerceIn(.48f,1.53f)).clip(RoundedCornerShape(22.dp))

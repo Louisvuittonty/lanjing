@@ -35,11 +35,11 @@ import org.json.JSONObject
 import java.io.File
 
 private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
-@Composable private fun Modifier.frost()=lens(backdropPhoto.current,Offset.Zero)
-@Composable private fun Action(icon:ImageVector,label:String,enabled:Boolean=true,tint:Color=Color.White,click:()->Unit) {
+@Composable private fun Modifier.frost()=lens(backdropPhoto.current,Offset.Zero,lightAlpha=.84f)
+@Composable private fun Action(icon:ImageVector,label:String,enabled:Boolean=true,tint:Color=MaterialTheme.colorScheme.onSurface,click:()->Unit) {
     val src=remember { MutableInteractionSource() }
     Box(Modifier.size(48.dp).pressBounce(src).clip(CircleShape).clickable(src,null,enabled,role=Role.Button,onClick=click),contentAlignment=Alignment.Center) {
-        Icon(icon,label,Modifier.size(24.dp),if(enabled)tint else tint.copy(.42f))
+        Icon(icon,label,Modifier.size(24.dp),if(enabled)tint else tint.copy(.68f))
     }
 }
 
@@ -49,8 +49,6 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
     var current by remember { mutableStateOf(w) }
     var chrome by remember { mutableStateOf(true) }
     var panel by remember { mutableStateOf("") }
-    var editor by remember { mutableStateOf(false) }
-    var watch by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf("") }
@@ -83,7 +81,7 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
             finally {saving=false}
         }
     }
-    BackHandler { when { editor -> editor=false; panel!=""->panel="";!chrome->chrome=true;else->close() } }
+    BackHandler { when { panel!=""->panel="";!chrome->chrome=true;else->close() } }
     LaunchedEffect(attempt) {
         loading=true;error=false
         try { current=fetchDetail(w,s.access()) }
@@ -96,21 +94,27 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
         try { photo=original(s.context,w) }
         catch(e:CancellationException){throw e} catch(_:Exception){failed=true}
     }
-    if(editor){ Editor(current,s,watch){editor=false};return }
     if(panel=="相似壁纸") {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(safeChrome()).padding(horizontal=16.dp)) {
-            PageHeader(panel,{panel=""});FeedGrid(related,s){nested=it}
+        val item=nested
+        if(item!=null && s.visible(item)) {
+            key(item.id) { Detail(item,s,{nested=null},search,toSearch) }
+        } else {
+            if(item!=null) LaunchedEffect(item) { nested=null }
+            RelatedSurface(back={panel=""}) {
+                FeedGrid(related,s) { if(s.visible(it)) nested=it }
+            }
         }
-        nested?.takeIf { s.visible(it) }?.let { item->key(item.id){Detail(item,s,{nested=null},search,toSearch)} }
         return
     }
+    val scheme=MaterialTheme.colorScheme
+    SystemBarIcons(!scheme.night && chrome)
     val layer=if(Build.VERSION.SDK_INT>=31) rememberGraphicsLayer() else null
     val capture=if(layer==null)Modifier else Modifier.drawWithContent {
         layer.record { this@drawWithContent.drawContent() };drawLayer(layer)
     }
     val favorite=s.favorites.any { it.id==w.id }
-    MaterialTheme(colorScheme=glassScheme(true)) {
-        CompositionLocalProvider(backdropPhoto provides layer,LocalContentColor provides Color.White) {
+    MaterialTheme(colorScheme=scheme.copy(primary=scheme.onSurface)) {
+        CompositionLocalProvider(backdropPhoto provides layer,LocalContentColor provides scheme.onSurface) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
                 Box(Modifier.fillMaxSize().then(capture).clipToBounds().background(Color.Black)
                     .semantics { onClick("切换控件显示"){chrome=!chrome;true} }
@@ -136,7 +140,7 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
                                     } else pan=Offset.Zero
                                 }
                             } while(event.changes.any { it.pressed })
-                            if(!pinch && zoom==1f && travel.y < -72.dp.toPx() && -travel.y>kotlin.math.abs(travel.x)*1.4f) similar()
+                            if(isSimilarSwipe(pinch,zoom,travel,72.dp.toPx())) similar()
                         }
                     }) {
                     BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
@@ -151,13 +155,13 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
                     else CircularProgressIndicator(Modifier.align(Alignment.Center),color=Color.White)
                 }
                 androidx.compose.animation.AnimatedVisibility(chrome,enter=fadeIn(),exit=fadeOut()) {
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(.48f),.18f to Color.Transparent,.8f to Color.Transparent,1f to Color.Black.copy(.39f)))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to scheme.background.copy(.74f),.18f to Color.Transparent,.8f to Color.Transparent,1f to scheme.background.copy(.60f)))
                         .windowInsetsPadding(safeChrome()).padding(horizontal=13.dp,vertical=8.dp)) {
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.frost()){Action(Icons.Rounded.ChevronLeft,"返回",click=close)}
                             if(toSearch!=null) Box(Modifier.frost()){Action(Icons.Rounded.KeyboardDoubleArrowLeft,"直接返回搜索页",click=toSearch)}
                             Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
-                                Column(Modifier.frost().padding(horizontal=13.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                Column(Modifier.frost().shieldTouches().padding(horizontal=13.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                                     Text(current.json.optString("resolution"),fontSize=14.sp,lineHeight=19.sp,maxLines=1,fontWeight=FontWeight.SemiBold)
                                     val bytes=current.json.optLong("file_size")
                                     Text(if(bytes>0) "%.2f MB".format(bytes/1048576.0) else "大小未知",fontSize=11.sp,lineHeight=16.sp,maxLines=1)
@@ -168,25 +172,21 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
                                 Action(Icons.Rounded.MoreHoriz,"更多操作"){panel="更多操作"}
                             }
                         }
-                        if(photo!=null) Column(Modifier.align(Alignment.BottomStart),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.frost()){Action(Icons.Rounded.Watch,"表盘预览"){panel="表盘"}}
-                            Column(Modifier.frost()) {
+                        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                            horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                            Row(Modifier.frost()) {
                                 Action(if(fit) Icons.Rounded.OpenInFull else Icons.Rounded.CloseFullscreen,"切换预览构图"){fit=!fit;reset()}
                                 Action(Icons.Rounded.RotateRight,"旋转"){turns=(turns+1)%4;reset()}
                             }
-                        }
-                        Box(Modifier.align(Alignment.BottomCenter).frost()) { Action(Icons.Rounded.KeyboardArrowUp,"上滑查看相似壁纸",click=::similar) }
-                        Column(Modifier.align(Alignment.BottomEnd),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                            if(photo!=null) Box(Modifier.frost()){Action(Icons.Rounded.Tune,"编辑"){watch=false;editor=true}}
-                            Column(Modifier.frost()) {
+                            Box(Modifier.frost()) { Action(Icons.Rounded.KeyboardArrowUp,"上滑查看相似壁纸",click=::similar) }
+                            Row(Modifier.frost()) {
                                 Action(Icons.Rounded.SaveAlt,if(saving)"保存中" else "保存原图",!saving,click=::save)
                                 Action(if(favorite)Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,if(favorite)"取消收藏" else "收藏",
-                                    tint=if(favorite)Color(0xffff4276) else Color.White){s.toggle(current)}
+                                    tint=if(favorite)Color(0xffff4276) else scheme.onSurface){s.toggle(current)}
                             }
                         }
                     }
                 }
-                if(panel=="表盘") WatchSheet(photo,{panel=""}) {panel="";watch=true;editor=true}
                 if(panel=="更多操作" || panel=="壁纸信息") {
                     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() },null){panel=""}
                         .windowInsetsPadding(safeChrome()).padding(top=66.dp,start=14.dp,end=14.dp,bottom=12.dp)) {
@@ -209,7 +209,7 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
                                 }
                                 Text("标签")
                                 val tags=tagsFrom(current.json)
-                                if(tags.isEmpty() && !loading)Text("暂无标签",color=Color.LightGray)
+                                if(tags.isEmpty() && !loading)Text("暂无标签",color=scheme.onSurfaceVariant)
                                 tags.forEach { tag -> Text(tag,Modifier.fillMaxWidth().clickable { search(tag) }.padding(vertical=10.dp),color=MaterialTheme.colorScheme.primary) }
                             } else {
                                 Setting(Icons.Rounded.Flag,"举报"){confirm="举报"}
@@ -234,33 +234,6 @@ private val backdropPhoto=compositionLocalOf<GraphicsLayer?> { null }
 }
 
 @Composable fun safeChrome()=WindowInsets.safeDrawing.union(WindowInsets.mandatorySystemGestures).union(WindowInsets.navigationBars).union(WindowInsets.displayCutout)
-
-@Composable fun ClockPreview(modifier:Modifier) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit){while(true){delay(15000);now=System.currentTimeMillis()}}
-    Text(android.text.format.DateFormat.format("HH:mm",now).toString(),modifier.padding(16.dp),fontWeight=FontWeight.Bold,color=Color.White,
-        style=MaterialTheme.typography.headlineLarge.copy(shadow=Shadow(Color.Black,Offset(1f,2f),7f)),maxLines=1)
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun WatchSheet(file:File?,close:()->Unit,edit:()->Unit) {
-    ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal=20.dp,vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Round(Icons.Rounded.Close,"关闭",click=close)
-                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {Text("表盘",fontWeight=FontWeight.Bold);Text("预览",fontSize=13.sp)}
-                Spacer(Modifier.size(46.dp))
-            }
-            val shape=RoundedCornerShape(22)
-            Box(Modifier.widthIn(max=238.dp).fillMaxWidth().aspectRatio(396f/484f).shadow(12.dp,shape).border(3.dp,Color.Gray,shape).padding(3.dp).clip(shape).border(10.dp,Color.Black,shape)) {
-                AsyncImage(file,"表盘预览",Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
-                ClockPreview(Modifier.align(Alignment.BottomEnd))
-            }
-            Text("时钟与边框仅供预览，保存后请在手表配套应用中选用图片。",fontSize=14.sp)
-            SoftButton("编辑表盘图片",Modifier.fillMaxWidth(),primary=true,click=edit)
-        }
-    }
-}
 
 private fun tagsFrom(json: JSONObject): List<String> {
     val a = json.optJSONArray("tags") ?: JSONArray()
