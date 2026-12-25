@@ -38,9 +38,9 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           badging = Path('/tmp/lanjing-badging.txt').read_text()
-          for expected in ["package: name='io.github.louisvuittonty.lanjing.android.glass9' versionCode='9' versionName='1.0.0-b9'", "sdkVersion:'26'", "application-label:'岚镜 · 9'"]:
+          for expected in ["package: name='io.github.louisvuittonty.lanjing.android.glass10' versionCode='10' versionName='1.0.0-b10'", "sdkVersion:'26'", "application-label:'岚镜 · 10'"]:
               assert expected in badging, expected
-          print('Verified manifest: .glass9, 1.0.0-b9 (9), min API 26, 岚镜 · 9')
+          print('Verified manifest: .glass10, 1.0.0-b10 (10), min API 26, 岚镜 · 10')
           PY
           sha256sum app-debug.apk
       - uses: actions/upload-artifact@v4

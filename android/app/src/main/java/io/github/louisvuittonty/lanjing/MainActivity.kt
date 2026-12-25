@@ -116,7 +116,7 @@ internal fun immersiveGridPadding(menuInsets:WindowInsets, dockInsets:WindowInse
         detail=null; searching=true; draft=q; s.record(q)
         results.reload(scope,s,Options(q=q,sort=4,period=2))
     }
-    fun toLanding() { detail=null; results.reset(Options(sort=4,period=2)); searching=true }
+    fun toLanding() { detail=null; draft=""; results.reset(Options(sort=4,period=2)); searching=true }
     fun cancel() { searching=false; draft=""; results.reset(Options(sort=4,period=2)) }
     fun back() {
         when {
