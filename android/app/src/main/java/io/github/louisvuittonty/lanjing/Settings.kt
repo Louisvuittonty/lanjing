@@ -96,8 +96,8 @@ import kotlinx.coroutines.*
             }
             Note("密钥加密保存在本机，仅通过 HTTPS 请求头发给 Wallhaven API。启动时会在后台静默恢复并验证已保存密钥；网络暂时不可用时可稍后重试。不用于图片、访客请求或分享，请勿截图或转发。")
             if(s.verified) Inset {
-                ToggleRow("允许选择敏感和成人分级",s.enabled){ if(it) dialog="内容授权" else { s.setConsent(false);s.setReveal(false);refresh() } }
-                if(s.enabled) ToggleRow("直接显示成人缩略图",s.reveal){s.setReveal(it)}
+                ToggleRow("允许选择敏感和成人分级",s.enabled){ if(it) dialog="内容授权" else { s.setConsent(false);s.updateReveal(false);refresh() } }
+                if(s.enabled) ToggleRow("直接显示成人缩略图",s.reveal){s.updateReveal(it)}
             }
             Inset { Setting(Icons.Rounded.OpenInNew,"前往官网获取密钥"){visit("https://wallhaven.cc/settings/api")} }
         } else {

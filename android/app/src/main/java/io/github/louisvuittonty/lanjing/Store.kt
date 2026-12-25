@@ -100,7 +100,7 @@ class Store(val context:Context) {
         if (!value) reveal=false
         p.edit().putBoolean("consent",value).putBoolean("reveal",reveal).apply()
     }
-    fun setReveal(value:Boolean) {
+    fun updateReveal(value:Boolean) {
         reveal=value
         p.edit().putBoolean("reveal",value).apply()
     }
@@ -125,10 +125,10 @@ class Store(val context:Context) {
         }
         lock(); key=value; verified=true; saved=true
         // A newly entered key never inherits consent from an older key.
-        setConsent(false); setReveal(false)
+        setConsent(false); updateReveal(false)
     }
     suspend fun forget() {
-        lock(); setConsent(false); setReveal(false)
+        lock(); setConsent(false); updateReveal(false)
         withContext(Dispatchers.IO) {
             check(vault.edit().remove("value").commit())
             p.edit().remove("saved").remove("consent").remove("reveal").apply()
