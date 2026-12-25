@@ -21,8 +21,11 @@ class PolicyTest {
         assertTrue(kotlin.math.abs(restrictedPreviewBlurDp() - 24f) < 0.001f)
         assertTrue(kotlin.math.abs(RestrictedPreviewVeilAlpha - 0.08f) < 0.001f)
     }
-    @Test fun dockRequiresOnlyBottomInsetReservation() {
-        assertTrue(listBottomInset(true))
-        assertFalse(listBottomInset(false))
+    @Test fun restrictedPreviewUsesCpuBlurOnlyOnAndroid26Through30() {
+        assertTrue(needsCpuPreviewBlur(true, 26))
+        assertTrue(needsCpuPreviewBlur(true, 30))
+        assertFalse(needsCpuPreviewBlur(true, 25))
+        assertFalse(needsCpuPreviewBlur(true, 31))
+        assertFalse(needsCpuPreviewBlur(false, 29))
     }
 }

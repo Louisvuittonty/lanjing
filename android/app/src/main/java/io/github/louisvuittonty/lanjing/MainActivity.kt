@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.pager.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -62,7 +64,18 @@ class MainActivity : ComponentActivity() {
 }
 
 
-private val LocalGridTop = compositionLocalOf { 10.dp }
+private val LocalHomeGridPadding = compositionLocalOf<PaddingValues?> { null }
+
+private val MenuTop = 6.dp
+private val GridGap = 10.dp
+
+internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, density:Density, controlsHeight:Dp, hasDock:Boolean) =
+    with(density) {
+        PaddingValues(
+            top=menuInsets.getTop(this).toDp()+MenuTop+controlsHeight+GridGap,
+            bottom=dockInsets.getBottom(this).toDp()+(if (hasDock) DockHeight+8.dp else 12.dp)
+        )
+    }
 
 @Composable fun Library(s:Store) {
     var root by remember { mutableIntStateOf(0) }
@@ -144,8 +157,8 @@ private val LocalGridTop = compositionLocalOf { 10.dp }
     val scheme=MaterialTheme.colorScheme
     var homeControlsHeight by remember { mutableStateOf(0.dp) }
     val density=LocalDensity.current
-    val statusTop=with(density) { WindowInsets.statusBars.getTop(this).toDp() }
-    val homeGridTop=statusTop+6.dp+homeControlsHeight+10.dp
+    val menuInsets=WindowInsets.statusBars.union(WindowInsets.displayCutout)
+    val homeGridPadding=homeGridPadding(menuInsets,chromeInsets,density,homeControlsHeight,dockVisible)
     val activity=androidx.compose.ui.platform.LocalContext.current as? ComponentActivity
     SideEffect {
         activity?.window?.let { window ->
@@ -156,19 +169,21 @@ private val LocalGridTop = compositionLocalOf { 10.dp }
         }
     }
     Box(Modifier.fillMaxSize()) {
-        if(tab==0 && !account && detail==null) {
-            CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+24.dp else 12.dp, LocalGridTop provides homeGridTop) {
-                HorizontalPager(state=pager,modifier=Modifier.fillMaxSize(),pageSpacing=12.dp,
-                    flingBehavior=PagerDefaults.flingBehavior(state=pager,snapPositionalThreshold=.22f),
-                    verticalAlignment=Alignment.Top) { page ->
-                    val f=pages[page]
-                    FeedGrid(f,s) { if(!pager.isScrollInProgress && page==pager.settledPage) detail=it }
+        Box(Modifier.fillMaxSize().then(capture)) {
+            if(tab==0 && !account && detail==null) {
+                CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+8.dp else 12.dp,
+                    LocalHomeGridPadding provides homeGridPadding) {
+                    HorizontalPager(state=pager,modifier=Modifier.fillMaxSize().padding(horizontal=16.dp),pageSpacing=12.dp,
+                        flingBehavior=PagerDefaults.flingBehavior(state=pager,snapPositionalThreshold=.22f),
+                        verticalAlignment=Alignment.Top) { page ->
+                        val f=pages[page]
+                        FeedGrid(f,s) { if(!pager.isScrollInProgress && page==pager.settledPage) detail=it }
+                    }
                 }
             }
-        }
-        CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+24.dp else 12.dp) {
-            Column(Modifier.fillMaxSize().then(capture).padding(start=16.dp,end=16.dp,top=6.dp)
-                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
+            CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+8.dp else 12.dp) {
+                Column(Modifier.fillMaxSize().padding(start=16.dp,end=16.dp,top=6.dp)
+                    .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
                 when {
                     account -> Settings(s,true,{account=false},::resetAuthorization)
                     tab==0 -> {
@@ -198,7 +213,9 @@ private val LocalGridTop = compositionLocalOf { 10.dp }
                         FeedGrid(results,s){detail=it}
                     }
                 }
+                }
             }
+        }
         }
         if(dockVisible) GlassDock(tab,{ dest ->
             if(dest==SEARCH) toLanding() else { cancel();root=dest }
@@ -218,10 +235,15 @@ private val LocalGridTop = compositionLocalOf { 10.dp }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun FeedGrid(feed:Feed,s:Store,open:(Wall)->Unit) {
     val scope=rememberCoroutineScope()
+    val refreshing=feed.busy && feed.rows.isEmpty()
+    val pullState=rememberPullToRefreshState()
     val refresh={feed.reload(scope,s)}
-    PullToRefreshBox(isRefreshing=feed.busy && feed.rows.isEmpty(),onRefresh=refresh,
+    PullToRefreshBox(state=pullState,isRefreshing=refreshing,onRefresh=refresh,
         modifier=Modifier.fillMaxSize().semantics {
             customActions=listOf(CustomAccessibilityAction("刷新") { refresh();true })
+        },indicator={
+            PullToRefreshDefaults.Indicator(state=pullState,isRefreshing=refreshing,
+                modifier=Modifier.align(Alignment.TopCenter).padding(top=LocalHomeGridPadding.current?.calculateTopPadding() ?: 10.dp))
         }) {
         Gallery(feed.rows.filter { s.visible(it) },feed,{feed.load(scope,s)},open,s)
     }
@@ -230,7 +252,7 @@ private val LocalGridTop = compositionLocalOf { 10.dp }
 @Composable fun Gallery(walls:List<Wall>,feed:Feed?,more:()->Unit,open:(Wall)->Unit,s:Store) {
     val state=feed?.grid ?: rememberLazyStaggeredGridState()
     LazyVerticalStaggeredGrid(StaggeredGridCells.Adaptive(148.dp),state=state,
-        contentPadding=PaddingValues(top=LocalGridTop.current,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        contentPadding=LocalHomeGridPadding.current ?: PaddingValues(top=10.dp,bottom=LocalListEnd.current),verticalItemSpacing=12.dp,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         items(walls,key={it.id}) { w ->
             val src=remember { MutableInteractionSource() }
             Box(Modifier.fillMaxWidth().pressBounce(src).aspectRatio(w.ratio.coerceIn(.48f,1.53f)).clip(RoundedCornerShape(22.dp))

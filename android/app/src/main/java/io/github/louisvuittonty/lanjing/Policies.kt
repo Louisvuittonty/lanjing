@@ -10,5 +10,5 @@ const val RestrictedPreviewBaseBlurDp = 30f
 const val RestrictedPreviewVeilAlpha = 0.08f
 fun restrictedPreviewBlurDp():Float = RestrictedPreviewBaseBlurDp * RestrictedPreviewBlurScale
 
-/** Content itself draws edge-to-edge; only chrome gets safe insets. */
-fun listBottomInset(hasDock:Boolean):Boolean = hasDock
+/** Compose blur is a no-op on Android 8–11. */
+internal fun needsCpuPreviewBlur(restricted:Boolean, sdk:Int) = restricted && sdk in 26..30

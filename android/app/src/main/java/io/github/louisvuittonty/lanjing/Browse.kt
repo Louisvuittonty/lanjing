@@ -1,5 +1,6 @@
 package io.github.louisvuittonty.lanjing
 
+import android.os.Build
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -17,20 +18,33 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.*
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.transformations
 import kotlinx.coroutines.CancellationException
 
 @Composable fun Thumb(w:Wall,s:Store) {
     var failed by remember(w.thumb) { mutableStateOf(false) }
     val restricted = shouldBlurThumbnail(w.purity, s.reveal)
-    // Never expose a clear restricted frame during loading or recycling.
-    AsyncImage(model=w.thumb,contentDescription=w.json.optString("resolution"),
-        modifier=Modifier.fillMaxSize().then(if (restricted) Modifier.blur(restrictedPreviewBlurDp().dp) else Modifier),
-        contentScale=ContentScale.Crop,onError={failed=true},onSuccess={failed=false})
+    val cpuBlur = needsCpuPreviewBlur(restricted, Build.VERSION.SDK_INT)
+    val context = LocalContext.current
+    // Recreate the painter across recycled ids and policy changes; restricted content is veiled from frame one.
+    key(w.id, restricted) {
+        val request = remember(w.thumb, cpuBlur) {
+            ImageRequest.Builder(context).data(w.thumb).allowHardware(!cpuBlur)
+                .apply { if (cpuBlur) transformations(RestrictedPreviewTransformation()) }
+                .build()
+        }
+        AsyncImage(model=request,contentDescription=w.json.optString("resolution"),
+            modifier=Modifier.fillMaxSize().then(if (restricted && !cpuBlur) Modifier.blur(restrictedPreviewBlurDp().dp) else Modifier),
+            contentScale=ContentScale.Crop,onError={failed=true},onSuccess={failed=false})
+    }
     if (restricted) Box(Modifier.fillMaxSize().background(Color.White.copy(RestrictedPreviewVeilAlpha)))
     if(failed) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { Text("预览不可用",fontSize=12.sp) }
 }
