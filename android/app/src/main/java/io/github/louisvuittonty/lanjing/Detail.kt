@@ -207,8 +207,8 @@ import java.io.File
                 Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() },null){panel=""}
                     .windowInsetsPadding(safeChrome()).padding(top=66.dp,start=14.dp,end=14.dp,bottom=12.dp)) {
                     Surface(Modifier.align(Alignment.TopEnd).widthIn(max=310.dp),shape=GlassCardShape,
-                        color=scheme.glassCardColor,contentColor=scheme.onSurface,shadowElevation=3.dp) {
-                        Column(Modifier.verticalScroll(rememberScrollState()).padding(15.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        color=Color.Transparent,contentColor=scheme.onSurface,tonalElevation=0.dp,shadowElevation=3.dp) {
+                        Column(Modifier.glassBackground().verticalScroll(rememberScrollState()).padding(15.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                             if(panel=="壁纸信息") {
                                 Text("类型  ·  ${current.json.optString("category")}   ${w.purity.uppercase()}   #${w.id}",fontWeight=FontWeight.Bold)
                                 if(loading)LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -240,9 +240,7 @@ import java.io.File
                     }
                 }
             }
-            if(confirm!="") AlertDialog(onDismissRequest={confirm=""},title={Text("$confirm？")},
-                shape=GlassCardShape,containerColor=scheme.glassCardColor,tonalElevation=0.dp,
-                titleContentColor=scheme.onSurface,textContentColor=scheme.onSurfaceVariant,
+            if(confirm!="") GlassAlertDialog(onDismissRequest={confirm=""},title={Text("$confirm？")},
                 text={Text(if(confirm=="屏蔽")"隐藏编号 ${w.id}，可在收藏的本机说明恢复。" else "将打开官方页面，请自行决定是否举报，岚镜不会代为发送。")},
                 dismissButton={TextButton({confirm=""}){Text("取消")}},confirmButton={TextButton({
                     if(confirm=="屏蔽"){s.block(w.id);close()}else send(Intent(Intent.ACTION_VIEW,Uri.parse(link)))

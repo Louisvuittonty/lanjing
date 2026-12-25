@@ -1,6 +1,6 @@
-# 岚镜 Android 1.0.0-b10
+# 岚镜 Android 1.0.0-b11
 
-原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass10` / `versionCode 10` / 岚镜 · 10，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
+原生 Kotlin / Compose。调试包 `io.github.louisvuittonty.lanjing.android.glass11` / `versionCode 11` / 岚镜 · 11，API 26 起。可与旧版并装，数据、密钥、收藏、小组件相互独立；CI 是临时 debug 签名，不保证下一次构建可以覆盖安装。
 
 ## 按钮和手势对照
 
@@ -58,3 +58,9 @@ Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使�
 ## b10 search return
 
 Returning from search results clears only the draft query. Recent search history stays available.
+
+## b11 弹卡与收藏沉浸
+
+- 下拉菜单、筛选底单、壁纸信息/更多以及详情、收藏、设置的对话框共用首页按钮的主题 surface 渐变（不透明度 97% → 76% → 90%），文字和图标独立绘制。
+- 收藏页固定标题、搜索入口和批量操作，同帧测量标题及进度行。首排预留顶部安全区、控件与间隔，上滑后图片从控件后方延伸至状态栏，末排可滚出底栏和系统手势区。
+- CI 检查 APK v2 签名；设置页版本取自构建配置。真机回归建议覆盖深浅主题、弹卡拖动与取消、收藏筛选空态及批量进度变化。

@@ -188,7 +188,9 @@ internal fun immersiveGridPadding(menuInsets:WindowInsets, dockInsets:WindowInse
                         .padding(horizontal=16.dp)) { FeedGrid(results,s){detail=it} }
                 }
             }
-            CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+8.dp else 12.dp) {
+            if(tab==1 && !account) {
+                Favorites(s,menuInsets,chromeInsets,dockVisible){detail=it}
+            } else CompositionLocalProvider(LocalListEnd provides if(dockVisible) DockHeight+8.dp else 12.dp) {
                 Column(Modifier.fillMaxSize().padding(start=16.dp,end=16.dp,top=MenuTop)
                     .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
                 when {
@@ -205,7 +207,6 @@ internal fun immersiveGridPadding(menuInsets:WindowInsets, dockInsets:WindowInse
                             AnimatedVisibility(homeRail) { PurityRail(s,base,{account=true},{filter=true},::applyOptions) }
                         }
                     }
-                    tab==1 -> Favorites(s){detail=it}
                     tab==2 -> Settings(s,false,{account=true},::resetAuthorization)
                     landing -> SearchBox(draft,{draft=it},s,::submit,::cancel)
                     else -> Column(Modifier.onSizeChanged { searchControlsHeight=with(density) { it.height.toDp() } }) {

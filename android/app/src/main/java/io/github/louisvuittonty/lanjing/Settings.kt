@@ -127,7 +127,7 @@ import kotlinx.coroutines.*
                 Line(); Setting(Icons.Rounded.Restore,"恢复全部屏蔽壁纸","${s.blocked.size} 张",enabled=s.blocked.isNotEmpty()){dialog="恢复屏蔽"}
             }
             Note("原图优先读取本机缓存，上限 512 MiB，单张上限 50 MiB。收藏仅在本机保存。")
-            Note("岚镜  ·  版本 1.0.0-b3 (3)")
+            Note("岚镜  ·  版本 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         }
     }
     if(dialog.isNotEmpty()) {
@@ -141,7 +141,7 @@ import kotlinx.coroutines.*
             else->"岚镜是独立的第三方客户端，作品权利归原作者。轻点壁纸隐藏控件，双击或捏合缩放，上滑查看相似壁纸。保存的是原图。请勿在反馈中提供密钥。"
         }
         val confirm=dialog in listOf("删除密钥","内容授权","清除原图缓存","恢复屏蔽")
-        AlertDialog(onDismissRequest={dialog=""},title={Text(dialog)},text={Text(description)},containerColor=c.surface,
+        GlassAlertDialog(onDismissRequest={dialog=""},title={Text(dialog)},text={Text(description)},
             dismissButton={if(confirm) TextButton({dialog=""}) { Text("取消") }},confirmButton={TextButton({
                 when(dialog) {
                     "删除密钥"->{s.lock();refresh();task { s.forget();"已删除本机密钥" }}

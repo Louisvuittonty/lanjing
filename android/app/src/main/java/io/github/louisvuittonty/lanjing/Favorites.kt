@@ -7,11 +7,12 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
 
-@Composable fun Favorites(s:Store,open:(Wall)->Unit) {
+@Composable fun Favorites(s:Store,menuInsets:WindowInsets,dockInsets:WindowInsets,hasDock:Boolean,open:(Wall)->Unit) {
     var query by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
     var dialog by remember { mutableIntStateOf(0) }
@@ -20,17 +21,38 @@ import kotlinx.coroutines.*
     val scope=rememberCoroutineScope()
     val visible=s.favorites.filter { s.visible(it) && (query.isBlank() || it.id.contains(query,true) ||
         it.json.optString("tags").contains(query,true) || it.json.optString("resolution").contains(query,true)) }
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Round(Icons.Rounded.CloudOff,"收藏本机说明和屏蔽设置"){dialog=1}
-        Column(Modifier.weight(1f).clickable(onClickLabel="收藏内搜索"){draft=query;dialog=2},horizontalAlignment=Alignment.CenterHorizontally) {
-            Text("收藏",fontSize=18.sp,fontWeight=FontWeight.Bold)
-            Text("${query.take(12)} (${visible.size})",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    // Measure both rows before laying out the first tile, including progress and large fonts.
+    val horizontal=menuInsets.union(dockInsets).only(WindowInsetsSides.Horizontal)
+    SubcomposeLayout(Modifier.fillMaxSize().windowInsetsPadding(horizontal).padding(horizontal=16.dp)) { bounds ->
+        val top=menuInsets.getTop(this)+MenuTop.roundToPx()
+        val controls=subcompose("controls") {
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                    Round(Icons.Rounded.CloudOff,"收藏本机说明和屏蔽设置"){dialog=1}
+                    Column(Modifier.weight(1f).padding(horizontal=8.dp).glass(GlassCardShape)
+                        .clickable(onClickLabel="收藏内搜索"){draft=query;dialog=2},horizontalAlignment=Alignment.CenterHorizontally) {
+                        Text("收藏",fontSize=18.sp,fontWeight=FontWeight.Bold)
+                        Text("${query.take(12)} (${visible.size})",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Round(Icons.Rounded.SaveAlt,"保存收藏到图片目录",enabled=visible.isNotEmpty() && job==null){dialog=3}
+                }
+                if(progress.isNotBlank()) TextButton({job?.cancel();progress=""},modifier=Modifier.glass(GlassCardShape)) {
+                    Text(progress+if(job==null) " · 关闭" else " · 取消")
+                }
+            }
+        }.single().measure(bounds.copy(minHeight=0,maxHeight=(bounds.maxHeight-top).coerceAtLeast(0)))
+        val padding=immersiveGridPadding(menuInsets,dockInsets,this,controls.height.toDp(),hasDock)
+        val grid=subcompose("grid") {
+            CompositionLocalProvider(LocalGridPadding provides padding) {
+                key(query){Gallery(visible,null,{},open,s)}
+            }
+        }.single().measure(bounds)
+        layout(bounds.maxWidth,bounds.maxHeight) {
+            grid.placeRelative(0,0)
+            controls.placeRelative(0,top,zIndex=1f)
         }
-        Round(Icons.Rounded.SaveAlt,"保存收藏到图片目录",enabled=visible.isNotEmpty() && job==null){dialog=3}
     }
-    if(progress.isNotBlank()) TextButton({job?.cancel();progress=""}) { Text(progress+if(job==null) " · 关闭" else " · 取消") }
-    key(query){Gallery(visible,null,{},{open(it)},s)}
-    if(dialog!=0) AlertDialog(onDismissRequest={dialog=0},title={Text(when(dialog){1->"本机屏蔽（${s.blocked.size}）";2->"收藏内搜索";else->"保存 ${visible.size} 张可见收藏？"})},
+    if(dialog!=0) GlassAlertDialog(onDismissRequest={dialog=0},title={Text(when(dialog){1->"本机屏蔽（${s.blocked.size}）";2->"收藏内搜索";else->"保存 ${visible.size} 张可见收藏？"})},
         text={ Column(Modifier.verticalScroll(rememberScrollState())) {
             when(dialog) {
                 1->{

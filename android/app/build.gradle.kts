@@ -7,19 +7,19 @@ plugins {
 android {
     namespace = "io.github.louisvuittonty.lanjing"
     compileSdk = 35
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     defaultConfig {
         applicationId = "io.github.louisvuittonty.lanjing.android"
         minSdk = 26
         targetSdk = 35
         manifestPlaceholders["appLabel"] = "岚镜"
-        versionCode = 10
-        versionName = "1.0.0-b10"
+        versionCode = 11
+        versionName = "1.0.0-b11"
     }
     buildTypes {
         debug {
-            applicationIdSuffix = ".glass10"
-            manifestPlaceholders["appLabel"] = "岚镜 · 10"
+            applicationIdSuffix = ".glass11"
+            manifestPlaceholders["appLabel"] = "岚镜 · 11"
         }
         release { isMinifyEnabled = false }
     }

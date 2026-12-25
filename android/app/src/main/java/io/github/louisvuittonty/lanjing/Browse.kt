@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.dismiss as dismissAction
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -113,9 +115,20 @@ private val suggestions=listOf("video games","black holes","fantasy art","illust
 @Composable fun Filters(initial:Options,isSearch:Boolean,dismiss:()->Unit,apply:(Options)->Unit) {
     var opt by remember { mutableStateOf(initial) }
     val c=MaterialTheme.colorScheme
-    ModalBottomSheet(onDismissRequest=dismiss,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.glassCardColor,contentColor=c.onSurface,tonalElevation=0.dp,
-        shape=GlassCardShape) {
-        Column(Modifier.padding(horizontal=18.dp)) {
+    val sheet=rememberModalBottomSheetState(skipPartiallyExpanded=true)
+    val scope=rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest=dismiss,sheetState=sheet,containerColor=Color.Transparent,
+        contentColor=c.onSurface,tonalElevation=0.dp,shape=GlassCardShape,
+        dragHandle=null,contentWindowInsets={WindowInsets(0,0,0,0)}) {
+        // Draw inside the draggable surface so the gradient moves with the handle and sheet.
+        Column(Modifier.fillMaxWidth().glassBackground().windowInsetsPadding(BottomSheetDefaults.windowInsets)
+            .padding(horizontal=18.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).semantics(mergeDescendants=true) {
+                dismissAction("关闭筛选") {
+                    scope.launch { sheet.hide(); if(!sheet.isVisible) dismiss() }
+                    true
+                }
+            }) { BottomSheetDefaults.DragHandle() }
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Round(Icons.Rounded.Close,"取消筛选",click=dismiss)
                 Text("筛选",Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontWeight=FontWeight.Bold,fontSize=18.sp)
@@ -125,7 +138,7 @@ private val suggestions=listOf("video games","black holes","fantasy art","illust
                 Text("方向",fontWeight=FontWeight.SemiBold)
                 Strip(listOf("不限","纵向","横向","方形 · 1:1","21:9"),opt.ratio){opt=opt.copy(ratio=it)}
                 Text("类型",fontWeight=FontWeight.SemiBold)
-                Inset {
+                Column(Modifier.fillMaxWidth().padding(horizontal=15.dp,vertical=3.dp)) {
                     listOf("综合","动漫","人物").forEachIndexed { i,label ->
                         val bit=4 shr i
                         ToggleRow(label,opt.category and bit!=0) {opt=opt.copy(category=flip(opt.category,bit))}

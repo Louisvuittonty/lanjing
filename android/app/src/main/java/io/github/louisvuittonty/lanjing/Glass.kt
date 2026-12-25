@@ -54,10 +54,27 @@ fun glassScheme(dark: Boolean): ColorScheme {
 }
 val ColorScheme.night get()=background.luminance()<.4f
 
-// One popup surface for menus, sheets, and detail overlays. Apply alpha to
-// the surface only so labels and touch feedback stay fully opaque.
-internal val ColorScheme.glassCardColor get()=surface.copy(alpha=.98f)
 internal val GlassCardShape=RoundedCornerShape(22.dp)
+
+// Only the background is translucent. Buttons and popups share all three stops.
+internal fun glassStops(surface:Color)=listOf(surface.copy(.97f),surface.copy(.76f),surface.copy(.90f))
+
+@Composable internal fun Modifier.glassBackground(shape:Shape=GlassCardShape):Modifier {
+    val surface=MaterialTheme.colorScheme.surface
+    val brush=remember(surface) { Brush.verticalGradient(glassStops(surface)) }
+    return background(brush,shape)
+}
+
+@Composable internal fun GlassAlertDialog(
+    onDismissRequest:()->Unit, title:@Composable ()->Unit, text:@Composable ()->Unit,
+    dismissButton:@Composable ()->Unit, confirmButton:@Composable ()->Unit
+) {
+    val c=MaterialTheme.colorScheme
+    AlertDialog(onDismissRequest=onDismissRequest,modifier=Modifier.glassBackground(),
+        shape=GlassCardShape,containerColor=Color.Transparent,tonalElevation=0.dp,
+        titleContentColor=c.onSurface,textContentColor=c.onSurfaceVariant,
+        title=title,text=text,dismissButton=dismissButton,confirmButton=confirmButton)
+}
 
 @Composable fun Modifier.pressBounce(source:MutableInteractionSource):Modifier {
     val pressed by source.collectIsPressedAsState()
@@ -72,7 +89,7 @@ private fun rim(night:Boolean) = Brush.linearGradient(
 @Composable fun Modifier.glass(shape:Shape=CircleShape):Modifier {
     val c=MaterialTheme.colorScheme
     return shadow(6.dp,shape,ambientColor=Ink.copy(.17f),spotColor=Ink.copy(.24f)).clip(shape)
-        .background(Brush.verticalGradient(listOf(c.surface.copy(.97f),c.surface.copy(.76f),c.surface.copy(.90f))))
+        .glassBackground(shape)
         .border(1.dp,rim(c.night),shape)
 }
 
