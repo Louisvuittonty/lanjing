@@ -96,7 +96,7 @@ private fun rim(night:Boolean) = Brush.linearGradient(
 @Composable fun Round(icon:ImageVector,name:String,accent:Boolean=false,enabled:Boolean=true,click:()->Unit) {
     val source=remember { MutableInteractionSource() }
     val c=MaterialTheme.colorScheme
-    Box(Modifier.size(46.dp).pressBounce(source).glass().then(if(accent) Modifier.background(c.primary) else Modifier)
+    Box(Modifier.size(TopControlSize).pressBounce(source).glass().then(if(accent) Modifier.background(c.primary) else Modifier)
         .clickable(source,null,enabled,role=Role.Button,onClick=click),contentAlignment=Alignment.Center) {
         Icon(icon,name,tint=when { !enabled -> c.onSurfaceVariant.copy(.42f);accent -> c.onPrimary;else -> c.onSurface })
     }

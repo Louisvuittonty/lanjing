@@ -27,12 +27,22 @@ import kotlinx.coroutines.*
         val top=menuInsets.getTop(this)+MenuTop.roundToPx()
         val controls=subcompose("controls") {
             Column(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min=PageHeaderHeight),verticalAlignment=Alignment.CenterVertically) {
                     Round(Icons.Rounded.CloudOff,"收藏本机说明和屏蔽设置"){dialog=1}
-                    Column(Modifier.weight(1f).padding(horizontal=8.dp).glass(GlassCardShape)
-                        .clickable(onClickLabel="收藏内搜索"){draft=query;dialog=2},horizontalAlignment=Alignment.CenterHorizontally) {
-                        Text("收藏",fontSize=18.sp,fontWeight=FontWeight.Bold)
-                        Text("${query.take(12)} (${visible.size})",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    TopTitlePill(Modifier.clickable(onClickLabel="收藏内搜索"){draft=query;dialog=2}) {
+                        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                            Text("收藏",fontSize=topLabel(17.sp,18.dp),lineHeight=topLabel(20.sp,21.dp),
+                                fontWeight=FontWeight.Bold,maxLines=1)
+                            val secondary=MaterialTheme.typography.labelMedium.copy(
+                                fontSize=topLabel(12.sp,13.dp),lineHeight=topLabel(15.sp,16.dp),
+                                color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally),
+                                verticalAlignment=Alignment.CenterVertically) {
+                                if(query.isNotBlank()) Text(query,Modifier.weight(1f,fill=false),style=secondary,
+                                    maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text("(${visible.size})",style=secondary,maxLines=1)
+                            }
+                        }
                     }
                     Round(Icons.Rounded.SaveAlt,"保存收藏到图片目录",enabled=visible.isNotEmpty() && job==null){dialog=3}
                 }

@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
 
 // Session state, independent of sort, search query, and asynchronous authorization.
 @Composable internal fun rememberPurityRail() = remember { mutableStateOf(defaultPurityRailExpanded()) }
-internal val SortRowHeight=46.dp
+internal val SortRowHeight=TopControlSize
 internal val PageHeaderHeight=50.dp
 internal val LocalGridPadding = compositionLocalOf<PaddingValues?> { null }
 
@@ -200,7 +200,7 @@ internal fun immersiveGridPadding(menuInsets:WindowInsets, dockInsets:WindowInse
                         Column(Modifier.onSizeChanged { homeControlsHeight=with(density) { it.height.toDp() } }) {
                             Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
                                 Strip(orders.mapIndexed { i,v-> if(i==3) "$v · ${periods[base.period]}" else v },index,
-                                    Modifier.weight(1f),base.period,{applyOptions(base.copy(period=it))},
+                                    Modifier.weight(1f).height(TopControlSize),base.period,{applyOptions(base.copy(period=it))},
                                     index+pager.currentPageOffsetFraction) { scope.launch { pager.animateScrollToPage(it) } }
                                 Fold(homeRail){homeRail=!homeRail}
                             }

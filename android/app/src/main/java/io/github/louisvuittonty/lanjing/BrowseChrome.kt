@@ -94,6 +94,7 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
 
 @Composable fun PurityRail(s:Store,options:Options,grant:()->Unit,filter:()->Unit,apply:(Options)->Unit) {
     val c=MaterialTheme.colorScheme
+    val chipWidth=with(LocalDensity.current) { maxOf(70.dp,30.sp.toDp()+30.dp) }
     Row(Modifier.fillMaxWidth().padding(top=9.dp).horizontalScroll(rememberScrollState()),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp,Alignment.CenterHorizontally)) {
         listOf("安全","敏感","成人").forEachIndexed { i,label ->
@@ -101,31 +102,33 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
             val locked=i!=0 && s.access()==null
             val selected=options.rating and bit!=0 && !locked
             val src=remember { MutableInteractionSource() }
-            Row(Modifier.height(40.dp).pressBounce(src).glass()
+            Row(Modifier.size(chipWidth,TopControlSize).pressBounce(src).glass()
                 .then(if(selected) Modifier.background(c.primary.copy(.23f)) else Modifier)
                 .selectable(selected,src,null,role=Role.Checkbox) {
                     if(locked) grant() else {
                         val changed=flip(options.rating,bit)
                         if(changed!=options.rating) apply(options.copy(rating=changed))
                     }
-                }.padding(horizontal=15.dp),verticalAlignment=Alignment.CenterVertically) {
+                },horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
                 if(locked) Icon(Icons.Rounded.Lock,"需要授权",Modifier.size(12.dp),c.onSurfaceVariant)
-                Text(label,fontSize=14.sp,fontWeight=FontWeight.SemiBold,color=when {selected->c.onSurface;else->c.onSurfaceVariant})
+                Text(label,fontSize=14.sp,maxLines=1,fontWeight=FontWeight.SemiBold,color=when {selected->c.onSurface;else->c.onSurfaceVariant})
             }
         }
         Round(Icons.Rounded.FilterList,"筛选方向和类型",click=filter)
     }
 }
 
-@Composable fun PageHeader(title:String,back:(()->Unit)?=null,glassTitle:Boolean=false,end:@Composable ()->Unit={Spacer(Modifier.size(46.dp))}) {
+@Composable fun PageHeader(title:String,back:(()->Unit)?=null,glassTitle:Boolean=false,end:@Composable ()->Unit={Spacer(Modifier.size(TopControlSize))}) {
     Row(Modifier.fillMaxWidth().heightIn(min=PageHeaderHeight),verticalAlignment=Alignment.CenterVertically) {
-        if(back!=null) Round(Icons.Rounded.ChevronLeft,"返回",click=back) else Spacer(Modifier.size(46.dp))
-        Box(Modifier.weight(1f).padding(horizontal=if(glassTitle) 8.dp else 0.dp),contentAlignment=Alignment.Center) {
-            val titleGlass=if(glassTitle) Modifier.glass().shieldTouches().padding(horizontal=12.dp,vertical=8.dp) else Modifier
-            Text(title,titleGlass.semantics { heading() },color=MaterialTheme.colorScheme.onSurface,
+        if(back!=null) Round(Icons.Rounded.ChevronLeft,"返回",click=back) else Spacer(Modifier.size(TopControlSize))
+        val label:@Composable ()->Unit = {
+            Text(title,Modifier.semantics { heading() },color=MaterialTheme.colorScheme.onSurface,
                 textAlign=androidx.compose.ui.text.style.TextAlign.Center,maxLines=1,
-                overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,fontWeight=FontWeight.Bold,fontSize=18.sp)
+                overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,fontWeight=FontWeight.Bold,
+                fontSize=if(glassTitle) topLabel(18.sp,21.dp) else 18.sp)
         }
+        if(glassTitle) TopTitlePill(Modifier.shieldTouches(),label)
+        else Box(Modifier.weight(1f),contentAlignment=Alignment.Center) { label() }
         end()
     }
 }

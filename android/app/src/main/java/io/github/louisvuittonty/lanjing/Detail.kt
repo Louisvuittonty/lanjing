@@ -172,19 +172,24 @@ import java.io.File
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to scheme.background.copy(.74f),.18f to Color.Transparent))
                     .windowInsetsPadding(safeChrome()).padding(horizontal=13.dp,vertical=8.dp)) {
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.glass()){Action(Icons.Rounded.ChevronLeft,"返回",click=::back)}
-                        if(toSearch!=null) Box(Modifier.glass()){Action(Icons.Rounded.KeyboardDoubleArrowLeft,"直接返回搜索页",click=toSearch)}
-                        Box {
-                            Column(Modifier.glass().shieldTouches().padding(horizontal=13.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                Text(current.json.optString("resolution"),fontSize=14.sp,lineHeight=19.sp,maxLines=1,fontWeight=FontWeight.SemiBold)
+                        Round(Icons.Rounded.ChevronLeft,"返回",click=::back)
+                        if(toSearch!=null) Round(Icons.Rounded.KeyboardDoubleArrowLeft,"直接返回搜索页",click=toSearch)
+                        Box(Modifier.weight(1f),contentAlignment=Alignment.CenterStart) {
+                            Column(Modifier.size(DetailPillLength,TopControlSize).glass().shieldTouches().padding(horizontal=6.dp),
+                                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                                Text(current.json.optString("resolution"),fontSize=topLabel(14.sp,15.dp),
+                                    lineHeight=topLabel(19.sp,20.dp),maxLines=1,fontWeight=FontWeight.SemiBold)
                                 val bytes=current.json.optLong("file_size")
-                                Text(if(bytes>0) "%.2f MB".format(bytes/1048576.0) else "大小未知",fontSize=11.sp,lineHeight=16.sp,maxLines=1)
+                                Text(if(bytes>0) "%.2f MB".format(bytes/1048576.0) else "大小未知",
+                                    fontSize=topLabel(11.sp,12.dp),lineHeight=topLabel(16.sp,17.dp),maxLines=1)
                             }
                         }
-                        Spacer(Modifier.weight(1f))
-                        Row(Modifier.glass()) {
-                            Action(Icons.Rounded.Info,"壁纸信息"){panel="壁纸信息"}
-                            Action(Icons.Rounded.MoreHoriz,"更多操作"){panel="更多操作"}
+                        Box(Modifier.weight(1f),contentAlignment=Alignment.CenterEnd) {
+                            Row(Modifier.size(DetailPillLength,TopControlSize).glass(),
+                                horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                                Action(Icons.Rounded.Info,"壁纸信息"){panel="壁纸信息"}
+                                Action(Icons.Rounded.MoreHoriz,"更多操作"){panel="更多操作"}
+                            }
                         }
                     }
                     if(showPhotoActions) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
