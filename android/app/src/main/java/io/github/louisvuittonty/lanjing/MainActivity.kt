@@ -70,7 +70,7 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=8.dp)) {
                 Text(if(tab==0) "岚镜" else tabs[tab],Modifier.weight(1f),fontSize=31.sp,fontWeight=FontWeight.Bold)
                 if(tab==0 || tab==2) {
-                    IconButton({feed.reload(scope,s)}) { Icon(Icons.Rounded.Refresh,"刷新") }
+                    if(tab==0 || results.opt.q.isNotEmpty()) IconButton({feed.reload(scope,s)}) { Icon(Icons.Rounded.Refresh,"刷新") }
                     IconButton({filter=true}) { Icon(Icons.Rounded.Tune,"筛选") }
                 }
             }
@@ -110,8 +110,13 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
                 }
             }
         }
-        if(filter) Filters(feed.opt,s,{filter=false}) { feed.reload(scope,s,it); filter=false }
-        detail?.let { key(it.id) { Detail(it,s,{detail=null},::search) } }
+        if(filter) Filters(feed.opt,s,{filter=false}) {
+            if(tab==2 && draft.isBlank()) results.reset(it.copy(q=""))
+            else if(tab==2) { results.reset(it); search(draft) }
+            else feed.reload(scope,s,it)
+            filter=false
+        }
+        detail?.takeIf { s.visible(it) }?.let { key(it.id) { Detail(it,s,{detail=null},::search) } }
     }
 }
 

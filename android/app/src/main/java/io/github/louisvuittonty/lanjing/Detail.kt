@@ -49,8 +49,16 @@ fun Detail(w: Wall, s: Store, close: () -> Unit, search: (String) -> Unit) {
         finally { loading = false }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xff080b0d))) {
-        AsyncImage(model = current.path, contentDescription = "壁纸详情", contentScale = if (s.fit) ContentScale.Fit else ContentScale.Crop,
+    var photo by remember(w.path) { mutableStateOf<File?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(w.path,attempt) {
+        failed=false
+        try { photo=original(s.context,w) } catch(_:Exception) { failed=true }
+    }
+    if(editor) { Editor(current,s) { editor=false }; return }
+    Box(Modifier.fillMaxSize().background(Color(0xff080b0d)).clickable { chrome = !chrome }) {
+        AsyncImage(model = photo ?: current.thumb, contentDescription = "壁纸详情", contentScale = if (s.fit) ContentScale.Fit else ContentScale.Crop,
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = panX; translationY = panY }
                 .pointerInput(current.id) { detectTransformGestures { centroid, pan, gestureZoom, _ ->
                     zoom = (zoom * gestureZoom).coerceIn(1f, 5f); panX += pan.x; panY += pan.y
@@ -63,7 +71,7 @@ fun Detail(w: Wall, s: Store, close: () -> Unit, search: (String) -> Unit) {
                 Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconButton(onClick = { scope.launch { try { val f = original(s.context, current); val uri = saveImage(s.context, f); Toast.makeText(context, "已保存到图片目录", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(context, e.message ?: "保存失败", Toast.LENGTH_LONG).show() } } }, modifier = Modifier.background(Color.Black.copy(.42f), CircleShape)) { Icon(Icons.Rounded.Download, "保存", tint = Color.White) }
                     IconButton(onClick = { editor = true }, modifier = Modifier.background(Color.Black.copy(.42f), CircleShape)) { Icon(Icons.Rounded.Crop, "裁剪编辑", tint = Color.White) }
-                    IconButton(onClick = { val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, current.path); context.startActivity(Intent.createChooser(intent, "分享壁纸链接")) }, modifier = Modifier.background(Color.Black.copy(.42f), CircleShape)) { Icon(Icons.Rounded.Share, "分享", tint = Color.White) }
+                    IconButton(onClick = { val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://wallhaven.cc/w/${current.id}"); context.startActivity(Intent.createChooser(intent, "分享壁纸链接")) }, modifier = Modifier.background(Color.Black.copy(.42f), CircleShape)) { Icon(Icons.Rounded.Share, "分享", tint = Color.White) }
                 }
             }
             Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(), color = Color.Black.copy(.72f), shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)) {
@@ -91,7 +99,7 @@ fun Detail(w: Wall, s: Store, close: () -> Unit, search: (String) -> Unit) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { colors.forEach { Box(Modifier.size(26.dp).clip(CircleShape).background(it)) } }
                     }
                     val author = current.json.optJSONObject("uploader")?.optString("username")?.takeIf { it.isNotBlank() && it != "null" }
-                    Text("作者：${author ?: "未知"}     比例：${"%.2f".format(current.ratio)}", color = Color.White.copy(.8f), fontSize = 13.sp, modifier = Modifier.padding(top = 11.dp))
+                    Text("上传者：${author ?: "未知"}     ${current.json.optString("resolution")}", color = Color.White.copy(.8f), fontSize = 13.sp, modifier = Modifier.padding(top = 11.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = { search("like:${current.id}") }, modifier = Modifier.weight(1f)) { Icon(Icons.Rounded.AutoAwesome, null); Spacer(Modifier.width(6.dp)); Text("相似壁纸") }
                         OutlinedButton(onClick = { zoom = 1f; panX = 0f; panY = 0f; chrome = false }) { Icon(Icons.Rounded.Fullscreen, "沉浸查看") }
@@ -100,7 +108,10 @@ fun Detail(w: Wall, s: Store, close: () -> Unit, search: (String) -> Unit) {
             }
         }
         if (confirmBlock) AlertDialog(onDismissRequest = { confirmBlock = false }, title = { Text("屏蔽这张壁纸？") }, text = { Text("它将从首页、搜索和收藏展示中隐藏。") }, confirmButton = { TextButton(onClick = { s.block(current.id); confirmBlock = false; close() }) { Text("屏蔽") } }, dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text("取消") } })
-        if (editor) Editor(current, s) { editor = false }
+        if(photo==null) {
+            if(failed) Button({ attempt++ },Modifier.align(Alignment.Center)) { Text("原图加载失败 · 重试") }
+            else CircularProgressIndicator(Modifier.align(Alignment.Center),color=Color.White)
+        }
     }
 }
 
