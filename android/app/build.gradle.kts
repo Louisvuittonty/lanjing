@@ -12,11 +12,15 @@ android {
         applicationId = "io.github.louisvuittonty.lanjing.android"
         minSdk = 26
         targetSdk = 35
+        manifestPlaceholders["appLabel"] = "岚镜"
         versionCode = 2
         versionName = "1.0.0-b2"
     }
     buildTypes {
-        debug { applicationIdSuffix = ".glass" }
+        debug {
+            applicationIdSuffix = ".glass"
+            manifestPlaceholders["appLabel"] = "岚镜 · 玻璃版"
+        }
         release { isMinifyEnabled = false }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

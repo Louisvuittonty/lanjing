@@ -1,13 +1,15 @@
 package io.github.louisvuittonty.lanjing
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.staggeredgrid.*
@@ -16,32 +18,41 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalView
-import android.os.Build
-import android.view.WindowManager
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        window.isNavigationBarContrastEnforced = false
-        window.isStatusBarContrastEnforced = false
+        enableEdgeToEdge(navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
         setContent {
             val store = remember { Store(applicationContext) }
             val dark = when(store.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = false
+                }
+            }
             MaterialTheme(colorScheme = glassScheme(dark)) {
                 Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) { Library(store) }
             }
@@ -84,52 +95,58 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
     }
     LaunchedEffect(Unit) { home.reload(scope,s) }
     BackHandler(detail==null && tab!=0) { tab=0 }
+    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val dockVisible = !keyboardVisible && detail == null
+    val backdrop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && dockVisible) rememberGraphicsLayer() else null
+    var backdropOrigin by remember { mutableStateOf(Offset.Zero) }
+    val chromeInsets = WindowInsets.navigationBars.union(WindowInsets.mandatorySystemGestures)
+        .union(WindowInsets.displayCutout).union(WindowInsets.ime)
+    val contentInsets = WindowInsets.safeDrawing.union(chromeInsets)
+    val capture = if (backdrop == null) Modifier else Modifier
+        .onGloballyPositioned { backdropOrigin = it.positionInRoot() }
+        .drawWithContent {
+            backdrop.record { this@drawWithContent.drawContent() }
+            drawLayer(backdrop)
+        }
+    val scheme = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).padding(horizontal=16.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=8.dp)) {
-                Text(if(tab==0) "岚镜" else tabs[tab],Modifier.weight(1f),fontSize=31.sp,fontWeight=FontWeight.Bold)
-                if(tab==0 || tab==2) {
-                    if(tab==0 || results.opt.q.isNotEmpty()) IconButton({feed.reload(scope,s)}) { Icon(Icons.Rounded.Refresh,"刷新") }
-                    IconButton({filter=true}) { Icon(Icons.Rounded.Tune,"筛选") }
-                }
-            }
-            when(tab) {
-                1 -> Discover(s,::search)
-                4 -> Settings(s) {
-                    detail=null
-                    results.reset(Options(sort=4)); draft=""
-                    home.reload(scope,s,Options(sort=s.defaultSort))
-                }
-                else -> {
-                    if(tab==2) SearchBox(draft,{draft=it},s,::search) {
-                        draft=""; results.reset(Options(sort=4))
-                    }
-                    if(tab!=3 && (tab!=2 || results.opt.q.isNotEmpty())) {
-                        Strip(orders,feed.opt.sort) { feed.reload(scope,s,feed.opt.copy(sort=it)) }
-                        if(feed.opt.sort==3) Strip(periods,feed.opt.period) { feed.reload(scope,s,feed.opt.copy(period=it)) }
-                    }
-                    val walls = (if(tab==3) s.favorites else feed.rows).filter { s.visible(it) }
-                    if(tab==3) Text("本机收藏  ·  ${walls.size}",color=MaterialTheme.colorScheme.primary,modifier=Modifier.padding(vertical=12.dp))
-                    if(tab!=2 || results.opt.q.isNotEmpty()) {
-                        Gallery(walls,if(tab==3) null else feed,{feed.load(scope,s)},{detail=it},s)
+        CompositionLocalProvider(LocalListEnd provides if (dockVisible) DockHeight + 24.dp else 12.dp) {
+            Column(Modifier.fillMaxSize().then(capture).background(scheme.background)
+                .windowInsetsPadding(contentInsets).padding(horizontal=16.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=8.dp)) {
+                    Text(if(tab==0) "岚镜" else tabs[tab],Modifier.weight(1f),fontSize=31.sp,fontWeight=FontWeight.Bold)
+                    if(tab==0 || tab==2) {
+                        if(tab==0 || results.opt.q.isNotEmpty()) IconButton({feed.reload(scope,s)}) { Icon(Icons.Rounded.Refresh,"刷新") }
+                        IconButton({filter=true}) { Icon(Icons.Rounded.Tune,"筛选") }
                     }
                 }
-            }
-        }
-        Surface(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.mandatorySystemGestures).union(WindowInsets.displayCutout))
-            .padding(start=14.dp,end=14.dp,bottom=7.dp).widthIn(max=480.dp).glass(CircleShape),
-            shape=CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=.78f)) {
-            Row(Modifier.fillMaxWidth().height(DockHeight).padding(4.dp)) {
-                tabs.forEachIndexed { i,t ->
-                    val selected=tab==i
-                    Column(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if(selected) MaterialTheme.colorScheme.surface else Color.Transparent)
-                        .clickable { tab=i }.padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                        val ink=MaterialTheme.colorScheme.onSurface
-                        Icon(icons[i],null,tint=ink); Text(t,fontSize=11.sp,color=ink)
+                when(tab) {
+                    1 -> Discover(s,::search)
+                    4 -> Settings(s) {
+                        detail=null
+                        results.reset(Options(sort=4)); draft=""
+                        home.reload(scope,s,Options(sort=s.defaultSort))
+                    }
+                    else -> {
+                        if(tab==2) SearchBox(draft,{draft=it},s,::search) {
+                            draft=""; results.reset(Options(sort=4))
+                        }
+                        if(tab!=3 && (tab!=2 || results.opt.q.isNotEmpty())) {
+                            Strip(orders,feed.opt.sort) { feed.reload(scope,s,feed.opt.copy(sort=it)) }
+                            if(feed.opt.sort==3) Strip(periods,feed.opt.period) { feed.reload(scope,s,feed.opt.copy(period=it)) }
+                        }
+                        val walls = (if(tab==3) s.favorites else feed.rows).filter { s.visible(it) }
+                        if(tab==3) Text("本机收藏  ·  ${walls.size}",color=MaterialTheme.colorScheme.primary,modifier=Modifier.padding(vertical=12.dp))
+                        if(tab!=2 || results.opt.q.isNotEmpty()) {
+                            Gallery(walls,if(tab==3) null else feed,{feed.load(scope,s)},{detail=it},s)
+                        }
                     }
                 }
             }
         }
+        if (dockVisible) GlassDock(tab, { tab = it }, backdrop, backdropOrigin,
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(chromeInsets)
+                .padding(start = 14.dp, end = 14.dp, bottom = 7.dp).widthIn(max = 480.dp))
         if(filter) Filters(feed.opt,s,{filter=false}) {
             if(tab==2 && draft.isBlank()) results.reset(it.copy(q=""))
             else if(tab==2) { results.reset(it); search(draft) }
@@ -137,6 +154,12 @@ val orders = listOf("随机","最新","热门","排行榜","收藏最多","浏�
             filter=false
         }
         detail?.takeIf { s.visible(it) }?.let { key(it.id) { Detail(it,s,{detail=null},::search) } }
+        if (!scheme.night && !keyboardVisible) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .windowInsetsBottomHeight(WindowInsets.navigationBars)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.Transparent, Ink.copy(alpha = .44f)))))
+        }
     }
 }
 
