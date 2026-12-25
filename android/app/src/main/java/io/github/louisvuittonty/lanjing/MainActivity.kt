@@ -216,7 +216,6 @@ internal fun homeGridPadding(menuInsets:WindowInsets, dockInsets:WindowInsets, d
                 }
             }
         }
-        }
         if(dockVisible) GlassDock(tab,{ dest ->
             if(dest==SEARCH) toLanding() else { cancel();root=dest }
         },backdrop,backdropOrigin,Modifier.align(Alignment.BottomCenter).windowInsetsPadding(chromeInsets)
