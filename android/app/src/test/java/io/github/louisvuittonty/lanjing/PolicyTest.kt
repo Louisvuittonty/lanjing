@@ -13,9 +13,22 @@ class PolicyTest {
         assertTrue(shouldBlurThumbnail("sketchy", false))
         assertTrue(shouldBlurThumbnail("nsfw", false))
     }
-    @Test fun explicitAdultRevealOnlyUnblursAdult() {
+    @Test fun explicitRevealUnblursBothSensitiveAndAdultPreviews() {
+        assertFalse(shouldBlurThumbnail("sketchy", true))
         assertFalse(shouldBlurThumbnail("nsfw", true))
-        assertTrue(shouldBlurThumbnail("sketchy", true))
+    }
+    @Test fun knownRatingsIgnoreCase() {
+        assertFalse(shouldBlurThumbnail("SFW", false))
+        for (rating in listOf("Sketchy", "NSFW")) {
+            assertTrue(shouldBlurThumbnail(rating, false))
+            assertFalse(shouldBlurThumbnail(rating, true))
+        }
+    }
+    @Test fun unknownRatingsStayBlurredEvenWithReveal() {
+        for (rating in listOf("", "unknown", "sketchy-extra")) {
+            assertTrue(shouldBlurThumbnail(rating, false))
+            assertTrue(shouldBlurThumbnail(rating, true))
+        }
     }
     @Test fun restrictedPreviewBlurIsScaledToEightyPercent() {
         assertTrue(kotlin.math.abs(restrictedPreviewBlurDp() - 24f) < 0.001f)

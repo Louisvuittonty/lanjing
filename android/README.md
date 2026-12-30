@@ -1,10 +1,12 @@
-# 岚镜 Android 1.0.0-b12
+# 岚镜 Android 1.0.0-b13
 
-原生 Kotlin / Compose。桌面名称「岚镜」，版本 `1.0.0-b12`（`versionCode 12`），包名 `io.github.louisvuittonty.lanjing.android.glass12`，支持 Android 8.0（API 26）及以上。
+原生 Kotlin / Compose。桌面名称「岚镜」，版本 `1.0.0-b13`（`versionCode 13`），包名 `io.github.louisvuittonty.lanjing.android.glass13`，支持 Android 8.0（API 26）及以上。
 
-[Android b12 下载与校验](https://github.com/Louisvuittonty/lanjing/releases/tag/android-v1.0.0-b12) · [更名记录](../docs/project-memory/logs/2026.md#and-20261226-b12-label)
+[b13 修复记录](../docs/project-memory/logs/2026.md#and-20261230-b13-preview) · [上一版 b12 下载与校验](https://github.com/Louisvuittonty/lanjing/releases/tag/android-v1.0.0-b12)
 
-可与 b11 等不同包名的版本并装，数据相互独立。此前的「岚镜 · 12」与本包同包名，不能同时安装。CI 使用临时调试签名，签名不同不能直接覆盖；卸载会清除本机收藏和设置，请先保留重要数据。
+b13 使用独立调试包名，可与 b12 并装，不继承旧版的收藏和设置。无需卸载旧版。
+
+在「设置 → Wallhaven」验证并授权后，「直接显示敏感和成人缩略图」同时控制两类缩略图。默认关闭，两类均模糊；开启后两类均清晰。此开关不改变分级筛选。
 
 ## 按钮和手势对照
 
@@ -25,7 +27,7 @@ Android 图标和玻璃折射不是 SF Symbols 或 iOS 私有材质。翻页使�
 
 - The Compose root now draws edge-to-edge beneath status/navigation bars. Safe insets are reserved only for floating controls and the bottom dock; gallery content keeps a dock-aware end spacer so the last row remains reachable above the gesture area.
 - Status/navigation contrast is disabled where supported, while the existing graphics-layer frosted glass is used by the dock. This keeps the image surface full-bleed without a solid system-bar band.
-- Restricted (`sketchy` and `nsfw`) cards always load a real image-derived thumbnail through a blur modifier from first composition; clear frames are not shown during loading/recycling. Adult thumbnails become clear only after the existing explicit authorized reveal.
+- Restricted (`sketchy` and `nsfw`) cards always load a real image-derived thumbnail through a blur modifier from first composition; clear frames are not shown during loading/recycling. As of b13, the explicit reveal setting covers both sensitive and adult thumbnails after authorization.
 - Encrypted saved keys are silently verified on cold launch in the background with bounded retries. Previously explicit consent is persisted for the same saved key, never granted to a newly entered key, and is cleared on key deletion/opt-out. Transient verification failures leave the saved key and consent available for retry but do not unlock content.
 - b4 uses `versionCode 4`, `versionName 1.0.0-b4`, and debug suffix `.glass4` for side-by-side installation.
 
